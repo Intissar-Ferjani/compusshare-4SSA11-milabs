@@ -15,7 +15,7 @@ import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFu
 @Configuration
 public class GatewayConfig implements WebMvcConfigurer {
 
-    // 1. Define the Exchange route
+    // the Exchange route
     @Bean
     public RouterFunction<ServerResponse> exchangeRoute() {
         return GatewayRouterFunctions.route("EXCHANGE")
@@ -28,11 +28,25 @@ public class GatewayConfig implements WebMvcConfigurer {
                 .build();
     }
 
+    // Pret-Materiel route
+    @Bean
+    public RouterFunction<ServerResponse> materialRoute() {
+        return GatewayRouterFunctions.route("MATERIAL")
+                .route(
+                        request -> request.path().startsWith("/material/"),
+                        HandlerFunctions.http()
+                )
+                .before(uri("http://localhost:8087"))
+                .before(stripPrefix(1))
+                .build();
+    }
+
+
     // 2. Configure CORS
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:8084")
+                .allowedOrigins("http://localhost:8084", "http://localhost:8087")
                 .allowedMethods(
                         "GET", "POST", "PUT",
                         "PATCH", "DELETE", "OPTIONS"
