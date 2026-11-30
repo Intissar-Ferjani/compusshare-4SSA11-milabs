@@ -1,0 +1,15 @@
+### Créer un prêt de test
+POST http://localhost:8085/api/loans
+Content-Type: application/json
+
+{
+  "exchangeId": "11111111-1111-1111-1111-111111111111",
+  "listingId": "22222222-2222-2222-2222-222222222222",
+  "borrowerId": "33333333-3333-3333-3333-333333333333",
+  "lenderId": "44444444-4444-4444-4444-444444444444",
+  "dueDate": "2026-12-10"
+}
+
+### Lister les prêts de l'emprunteur
+GET http://localhost:8085/api/loans/me
+X-User-Id: 33333333-3333-3333-3333-333333333333
