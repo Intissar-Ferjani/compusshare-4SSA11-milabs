@@ -1,0 +1,48 @@
+package org.example.campusshare.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.example.campusshare.entity.UserBadge;
+import org.example.campusshare.service.UserBadgeService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/user-badges")
+@RequiredArgsConstructor
+public class UserBadgeController {
+    
+    private final UserBadgeService userBadgeService;
+    
+    @PostMapping
+    public ResponseEntity<UserBadge> createUserBadge(@RequestBody UserBadge userBadge) {
+        UserBadge created = userBadgeService.createUserBadge(userBadge);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+    
+    @GetMapping
+    public ResponseEntity<List<UserBadge>> getAllUserBadges() {
+        List<UserBadge> userBadges = userBadgeService.getAllUserBadges();
+        return ResponseEntity.ok(userBadges);
+    }
+    
+    @GetMapping("/{id}")
+    public ResponseEntity<UserBadge> getUserBadgeById(@PathVariable Long id) {
+        return userBadgeService.getUserBadgeById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+    
+    @PutMapping("/{id}")
+    public ResponseEntity<UserBadge> updateUserBadge(@PathVariable Long id, @RequestBody UserBadge userBadge) {
+        UserBadge updated = userBadgeService.updateUserBadge(id, userBadge);
+        return ResponseEntity.ok(updated);
+    }
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUserBadge(@PathVariable Long id) {
+        userBadgeService.deleteUserBadge(id);
+        return ResponseEntity.noContent().build();
+    }
+}
