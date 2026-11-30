@@ -9,6 +9,8 @@
         <option value="$PROJECT_DIR$/Backend/Gateway/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/pret-materiel-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/credit-payment-service/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/moderation/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/user-service/pom.xml" />
       </list>
     </option>
   </component>
