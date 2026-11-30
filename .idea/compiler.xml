@@ -10,12 +10,14 @@
         <module name="exchange-service" />
         <module name="eureka" />
         <module name="Gateway" />
+        <module name="credit-payment-service" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="Gateway" options="-parameters" />
+      <module name="credit-payment-service" options="-parameters" />
       <module name="eureka" options="-parameters" />
       <module name="exchange-service" options="-parameters" />
       <module name="pret-materiel-service" options="-parameters" />
