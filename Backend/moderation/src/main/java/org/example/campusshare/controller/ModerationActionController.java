@@ -1,0 +1,50 @@
+package org.example.campusshare.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.example.campusshare.entity.ModerationAction;
+import org.example.campusshare.service.ModerationActionService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/moderation-actions")
+@RequiredArgsConstructor
+public class ModerationActionController {
+    
+    private final ModerationActionService moderationActionService;
+    
+    @PostMapping
+    public ResponseEntity<ModerationAction> createModerationAction(@RequestBody ModerationAction moderationAction) {
+        ModerationAction created = moderationActionService.createModerationAction(moderationAction);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+    
+    @GetMapping
+    public ResponseEntity<List<ModerationAction>> getAllModerationActions() {
+        List<ModerationAction> actions = moderationActionService.getAllModerationActions();
+        return ResponseEntity.ok(actions);
+    }
+    
+    @GetMapping("/{id}")
+    public ResponseEntity<ModerationAction> getModerationActionById(@PathVariable Long id) {
+        return moderationActionService.getModerationActionById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+    
+    @PutMapping("/{id}")
+    public ResponseEntity<ModerationAction> updateModerationAction(
+            @PathVariable Long id,
+            @RequestBody ModerationAction moderationAction) {
+        ModerationAction updated = moderationActionService.updateModerationAction(id, moderationAction);
+        return ResponseEntity.ok(updated);
+    }
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteModerationAction(@PathVariable Long id) {
+        moderationActionService.deleteModerationAction(id);
+        return ResponseEntity.noContent().build();
+    }
+}
