@@ -45,9 +45,11 @@ public class WalletService {
         return mapper.toResponse(wallet, 0);
     }
 
-    @Transactional(readOnly = true)
     public WalletResponse getMyWallet(UUID userId) {
-        Wallet wallet = findWalletByUserId(userId);
+        Wallet wallet = walletRepository.findByUserId(userId).orElse(null);
+        if (wallet == null) {
+            return createWelcomeWallet(userId);
+        }
         int blocked = holdRepository.sumAmountByWalletIdAndStatus(wallet.getId(), HoldStatus.HELD);
         return mapper.toResponse(wallet, blocked);
     }
