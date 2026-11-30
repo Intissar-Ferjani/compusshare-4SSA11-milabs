@@ -1,13 +1,14 @@
 package tn.esprit.creditpaymentservice.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-@Entity
-@Table(name = "subscriptions")
+@Document(collection = "subscriptions")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,14 +17,12 @@ import java.util.UUID;
 public class Subscription {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private UUID userId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     @Builder.Default
     private SubscriptionPlan plan = SubscriptionPlan.FREE;
 
@@ -31,8 +30,6 @@ public class Subscription {
 
     private LocalDateTime endDate;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     @Builder.Default
     private SubscriptionStatus status = SubscriptionStatus.ACTIVE;
 
