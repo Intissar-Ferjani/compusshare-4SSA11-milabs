@@ -7,6 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.UUID;
 
+/** Hold document stored in MongoDB. */
 @Document(collection = "holds")
 @Getter
 @Setter
