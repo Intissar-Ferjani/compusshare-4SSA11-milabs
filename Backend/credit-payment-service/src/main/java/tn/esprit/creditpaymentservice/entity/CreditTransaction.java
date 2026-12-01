@@ -7,6 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/** Credit transaction document stored in MongoDB. */
 @Document(collection = "credit_transactions")
 @Getter
 @Setter
