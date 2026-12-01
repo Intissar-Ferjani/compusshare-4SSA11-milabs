@@ -7,6 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.UUID;
 
+/** Wallet document stored in MongoDB. */
 @Document(collection = "wallets")
 @Getter
 @Setter
