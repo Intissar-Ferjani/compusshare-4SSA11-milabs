@@ -1,12 +1,14 @@
 package tn.esprit.creditpaymentservice.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.UUID;
 
-@Entity
-@Table(name = "holds")
+/** Hold document stored in MongoDB. */
+@Document(collection = "holds")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,20 +17,16 @@ import java.util.UUID;
 public class Hold {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private UUID exchangeId;
 
-    @Column(nullable = false)
     private UUID walletId;
 
-    @Column(nullable = false)
     private int amount;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     @Builder.Default
     private HoldStatus status = HoldStatus.HELD;
 

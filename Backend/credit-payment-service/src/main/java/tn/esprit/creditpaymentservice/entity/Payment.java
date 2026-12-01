@@ -1,13 +1,15 @@
 package tn.esprit.creditpaymentservice.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
-@Entity
-@Table(name = "payments")
+/** Payment document stored in MongoDB. */
+@Document(collection = "payments")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,27 +18,20 @@ import java.util.UUID;
 public class Payment {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
-    @Column(nullable = false)
     private UUID userId;
 
-    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amountTnd;
 
-    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal commissionTnd;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private PaymentPurpose purpose;
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String stripeRef;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     @Builder.Default
     private PaymentStatus status = PaymentStatus.PENDING;
 }

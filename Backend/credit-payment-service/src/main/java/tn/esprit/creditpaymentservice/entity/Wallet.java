@@ -1,12 +1,14 @@
 package tn.esprit.creditpaymentservice.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.UUID;
 
-@Entity
-@Table(name = "wallets")
+/** Wallet document stored in MongoDB. */
+@Document(collection = "wallets")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,17 +21,15 @@ public class Wallet {
     public static final int WELCOME_CREDITS = 10;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private UUID userId;
 
-    @Column(nullable = false)
     @Builder.Default
     private int balance = WELCOME_CREDITS;
 
-    @Column(nullable = false)
     @Builder.Default
     private int cap = STANDARD_CAP;
 
