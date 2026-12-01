@@ -45,6 +45,7 @@ public class WalletService {
         return mapper.toResponse(wallet, 0);
     }
 
+    /** Returns the user's wallet, creating a welcome wallet if none exists. */
     public WalletResponse getMyWallet(UUID userId) {
         Wallet wallet = walletRepository.findByUserId(userId).orElse(null);
         if (wallet == null) {
