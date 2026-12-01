@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/** Payment document stored in MongoDB. */
 @Document(collection = "payments")
 @Getter
 @Setter
