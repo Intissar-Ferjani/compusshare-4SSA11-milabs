@@ -7,11 +7,12 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="pret-materiel-service" />
-        <module name="user-service" />
         <module name="exchange-service" />
+        <module name="catalogue-service" />
         <module name="eureka" />
-        <module name="Gateway" />
         <module name="credit-payment-service" />
+        <module name="user-service" />
+        <module name="notification-service" />
       </profile>
       <profile name="Annotation profile for CampusShare" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
@@ -19,18 +20,24 @@
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
         <module name="CampusShare" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="Gateway" target="17" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="CampusShare" options="-parameters" />
       <module name="Gateway" options="-parameters" />
+      <module name="catalogue-service" options="-parameters" />
       <module name="credit-payment-service" options="-parameters" />
       <module name="eureka" options="-parameters" />
       <module name="exchange-service" options="-parameters" />
+      <module name="notification-service" options="-parameters" />
       <module name="pret-materiel-service" options="-parameters" />
       <module name="user-service" options="-parameters" />
     </option>
