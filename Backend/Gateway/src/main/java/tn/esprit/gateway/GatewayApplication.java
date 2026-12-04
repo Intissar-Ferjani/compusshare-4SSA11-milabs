@@ -43,6 +43,12 @@ public class GatewayApplication {
                 .route("moderation-docs", r -> r.path("/moderation/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://moderation"))
+                .route("notifcation-api", r -> r.path("/api/notifications")
+                        .uri("lb://notification-service"))
+                // Exchange docs (used by Swagger)
+                .route("notification-docs", r -> r.path("/notification-service/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://notification-service"))
 
                 .build();
     }
