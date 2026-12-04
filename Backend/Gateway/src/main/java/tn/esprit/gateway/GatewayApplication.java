@@ -52,6 +52,36 @@ public class GatewayApplication {
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://notification-service"))
 
+                // =============== USER AUTH ===============
+
+                .route("user-auth", r -> r.path("/api/auth/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER MANAGEMENT ===============
+
+                .route("user-api", r -> r.path(
+                                "/api/users",
+                                "/api/users/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER PROFILES ===============
+
+                .route("user-profiles", r -> r.path(
+                                "/api/profiles",
+                                "/api/profiles/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER SWAGGER ===============
+
+                .route("user-docs", r -> r.path("/user/v3/api-docs")
+                        .filters(f -> f.rewritePath(
+                                "/user/v3/api-docs",
+                                "/v3/api-docs"))
+                        .uri("lb://user-service"))
+
                 .build();
     }
 }
