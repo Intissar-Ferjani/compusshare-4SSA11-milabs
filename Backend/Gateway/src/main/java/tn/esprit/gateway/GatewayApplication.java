@@ -18,6 +18,7 @@ public class GatewayApplication {
     @Bean
     public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
         return builder.routes()
+                //--------------- Exchange
                 // Exchange API
                 .route("exchange-api", r -> r.path("/api/exchanges/**")
                         .uri("lb://exchange"))
@@ -25,8 +26,24 @@ public class GatewayApplication {
                 .route("exchange-docs", r -> r.path("/exchange/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://exchange"))
-                // Same pattern for the other services, for example:
-                // .route("user-api", r -> r.path("/api/users/**").uri("lb://user-service"))
+
+                //--------------- Loan
+                // Pret Materiel API
+                .route("pret-materiel-api", r -> r.path("/api/loans/**")
+                        .uri("lb://pret-materiel-service"))
+                // Pret Materiel Docs (used by Swagger)
+                .route("pret-materiel-docs", r -> r.path("/pret-materiel-service/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://pret-materiel-service"))
+
+                //--------------- Moderation
+                .route("moderation-api", r -> r.path("/api/moderation-actions/**")
+                        .uri("lb://moderation"))
+                // Exchange docs (used by Swagger)
+                .route("moderation-docs", r -> r.path("/moderation/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://moderation"))
+
                 .build();
     }
 }
