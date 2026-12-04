@@ -11,9 +11,9 @@
         <option value="$PROJECT_DIR$/Backend/credit-payment-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/moderation/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/user-service/pom.xml" />
-        <option value="$PROJECT_DIR$/Backend/notification-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/catalogue/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/Gateway-hayder/Gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/notification-service/pom.xml" />
       </list>
     </option>
   </component>
