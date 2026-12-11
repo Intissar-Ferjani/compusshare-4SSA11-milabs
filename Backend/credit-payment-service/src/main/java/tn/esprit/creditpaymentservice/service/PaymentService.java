@@ -10,6 +10,7 @@ import tn.esprit.creditpaymentservice.dto.StripeWebhookRequest;
 import tn.esprit.creditpaymentservice.entity.*;
 import tn.esprit.creditpaymentservice.exception.BadRequestException;
 import tn.esprit.creditpaymentservice.mapper.PaymentMapper;
+import tn.esprit.creditpaymentservice.producer.PaymentProducer;
 import tn.esprit.creditpaymentservice.repository.CreditTransactionRepository;
 import tn.esprit.creditpaymentservice.repository.PaymentRepository;
 import tn.esprit.creditpaymentservice.repository.WalletRepository;
@@ -28,6 +29,7 @@ public class PaymentService {
     private final WalletRepository walletRepository;
     private final CreditTransactionRepository transactionRepository;
     private final PaymentMapper mapper;
+    private final PaymentProducer paymentProducer;
 
     @Value("${stripe.webhook.secret:whsec_test_campusshare_secret}")
     private String webhookSecret;
@@ -48,6 +50,8 @@ public class PaymentService {
                 .stripeRef(stripeRef)
                 .status(PaymentStatus.PENDING)
                 .build());
+
+        paymentProducer.envoyerNotification("Nouveau paiement cree : " + payment.getPurpose() + " (" + payment.getAmountTnd() + " TND)");
 
         return mapper.toResponse(payment);
     }
