@@ -1,6 +1,5 @@
 package tn.esprit.exchangeservice.service;
 
-import com.rabbitmq.client.AMQP;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
