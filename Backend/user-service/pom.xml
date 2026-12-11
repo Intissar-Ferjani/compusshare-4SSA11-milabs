@@ -127,6 +127,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- RabbitMQ : consommation asynchrone des événements de modération -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
         <!-- Tests Spring Boot -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

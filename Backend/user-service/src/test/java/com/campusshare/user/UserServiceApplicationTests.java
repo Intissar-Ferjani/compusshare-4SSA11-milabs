@@ -32,7 +32,9 @@ import org.springframework.test.context.TestPropertySource;
         "spring.mail.password=test",
         // JWT fixe pour les tests
         "jwt.secret=TestSecretKeyForJwtThatIsAtLeast256BitsLongXYZ",
-        "jwt.expiration=86400000"
+        "jwt.expiration=86400000",
+        // Désactive le listener RabbitMQ pour les tests sans broker
+        "spring.rabbitmq.listener.simple.auto-startup=false"
 })
 class UserServiceApplicationTests {
 

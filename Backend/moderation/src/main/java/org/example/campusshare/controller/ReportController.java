@@ -1,5 +1,6 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.Report;
 import org.example.campusshare.enums.ReportStatus;
@@ -17,7 +18,7 @@ public class ReportController {
     private final ReportService reportService;
     
     @PostMapping
-    public ResponseEntity<Report> createReport(@RequestBody Report report) {
+    public ResponseEntity<Report> createReport(@Valid @RequestBody Report report) {
         Report created = reportService.createReport(report);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

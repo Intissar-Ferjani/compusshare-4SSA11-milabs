@@ -4,5 +4,6 @@ public enum Decision {
     DISMISS,
     WARN,
     HIDE_CONTENT,
-    SUSPEND_USER
+    SUSPEND_USER,
+    REACTIVATE_USER
 }

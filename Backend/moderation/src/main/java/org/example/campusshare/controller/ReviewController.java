@@ -1,5 +1,6 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.Review;
 import org.example.campusshare.service.ReviewService;
@@ -16,7 +17,7 @@ public class ReviewController {
     private final ReviewService reviewService;
 
     @PostMapping
-    public ResponseEntity<Review> ajouterReview(@RequestBody Review review) {
+    public ResponseEntity<Review> ajouterReview(@Valid @RequestBody Review review) {
         Review created = reviewService.ajouterReview(review);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

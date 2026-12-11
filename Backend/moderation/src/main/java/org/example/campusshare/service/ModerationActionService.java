@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -28,9 +29,18 @@ public class ModerationActionService {
 
     @Transactional
     public ModerationAction createModerationAction(ModerationAction moderationAction) {
+        if (moderationAction.getAdminId() == null || moderationAction.getAdminId() <= 0) {
+            throw new IllegalArgumentException("adminId invalide pour l'action de modération.");
+        }
+        if (moderationAction.getDecision() == null) {
+            throw new IllegalArgumentException("La décision de modération est obligatoire.");
+        }
+
         Report report = reportRepository.findById(moderationAction.getReportId())
                 .orElseThrow(() -> new NoSuchElementException(
                         "Signalement introuvable : id=" + moderationAction.getReportId()));
+
+        validateModerationRules(report, moderationAction.getDecision());
 
         ModerationAction saved = moderationActionRepository.save(moderationAction);
 
@@ -43,6 +53,33 @@ public class ModerationActionService {
         applyDecisionEffects(saved, report);
 
         return saved;
+    }
+
+    /**
+     * Vérifie les règles métier de modération avant qu'un administrateur ne prenne une décision.
+     */
+    public Map<String, Object> checkModerationRules(Long reportId, Decision decision) {
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new NoSuchElementException("Signalement introuvable : id=" + reportId));
+        validateModerationRules(report, decision);
+        return Map.of(
+                "reportId", reportId,
+                "decision", decision.name(),
+                "allowed", true,
+                "reportStatus", report.getStatus().name()
+        );
+    }
+
+    private void validateModerationRules(Report report, Decision decision) {
+        if (report.getStatus() != ReportStatus.OPEN) {
+            throw new IllegalStateException(
+                    "Le signalement #" + report.getId() + " a déjà été traité (statut=" + report.getStatus() + ").");
+        }
+        if ((decision == Decision.SUSPEND_USER || decision == Decision.REACTIVATE_USER)
+                && !"USER".equalsIgnoreCase(report.getTargetType())) {
+            throw new IllegalArgumentException(
+                    "La décision " + decision + " s'applique uniquement aux signalements de type USER.");
+        }
     }
 
     public List<ModerationAction> getAllModerationActions() {
@@ -102,6 +139,16 @@ public class ModerationActionService {
                     report.getTargetId(),
                     "USER_SUSPENDED",
                     "Votre compte a été suspendu par la modération. Raison : " + reason
+            );
+        } else if (action.getDecision() == Decision.REACTIVATE_USER) {
+            String reason = (action.getNote() != null && !action.getNote().isBlank())
+                    ? action.getNote()
+                    : "Réactivation par la modération";
+            integrationSyncService.reactivateUser(report.getTargetId());
+            integrationSyncService.sendNotification(
+                    report.getTargetId(),
+                    "USER_REACTIVATED",
+                    "Votre compte a été réactivé par la modération. Note : " + reason
             );
         } else if (action.getDecision() == Decision.WARN || action.getDecision() == Decision.HIDE_CONTENT) {
             String msg = action.getDecision() == Decision.WARN

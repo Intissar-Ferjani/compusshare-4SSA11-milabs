@@ -90,12 +90,23 @@ public class IntegrationSyncService {
         if (!suspendUserViaFeign || userId == null) {
             return;
         }
+        updateUserActiveStatus(userId, false);
+    }
+
+    public void reactivateUser(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        updateUserActiveStatus(userId, true);
+    }
+
+    private void updateUserActiveStatus(Long userId, boolean active) {
         try {
-            userServiceClient.setUserStatus(userId, false);
-            log.info("Suspension synchrone exécutée sur user-service via OpenFeign pour userId={}", userId);
+            userServiceClient.setUserStatus(userId, active);
+            log.info("Mise à jour synchrone du statut utilisateur (userId={}, active={}) via OpenFeign", userId, active);
         } catch (Exception ex) {
-            log.warn("Suspension synchrone user-service non appliquée pour userId={} (l'événement RabbitMQ UserSuspended reste émis) : {}",
-                    userId, ex.getMessage());
+            log.warn("Mise à jour synchrone user-service non appliquée pour userId={} (active={}) : {}",
+                    userId, active, ex.getMessage());
         }
     }
 

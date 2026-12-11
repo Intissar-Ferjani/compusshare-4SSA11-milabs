@@ -1,5 +1,6 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.UserBadge;
 import org.example.campusshare.service.UserBadgeService;
@@ -16,7 +17,7 @@ public class UserBadgeController {
     private final UserBadgeService userBadgeService;
     
     @PostMapping
-    public ResponseEntity<UserBadge> createUserBadge(@RequestBody UserBadge userBadge) {
+    public ResponseEntity<UserBadge> createUserBadge(@Valid @RequestBody UserBadge userBadge) {
         UserBadge created = userBadgeService.createUserBadge(userBadge);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

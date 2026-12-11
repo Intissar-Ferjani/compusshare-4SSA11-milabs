@@ -4,359 +4,148 @@
 ### ========================================
 
 ### Variables
-@baseUrl = http://localhost:8088
-@gatewayUrl = http://localhost:8080
+@gatewayUrl = http://localhost:5000
+@moderationUrl = http://localhost:8088
 @userServiceUrl = http://localhost:8081
-@catalogueUrl = http://localhost:8082
+@notificationUrl = http://localhost:8089
 
 ### ========================================
-### 1. TESTS DE COMMUNICATION ASYNCHRONE (RabbitMQ)
+### 1. CRÉER / CONNECTER UN UTILISATEUR (User Service : 8081)
 ### ========================================
 
-### Test 1.1 : Simuler UserRegistered (via User Service)
-### Ce test devrait déclencher la création d'un ReputationScore
-POST {{userServiceUrl}}/api/users/register
+### 1.1 Créer l'utilisateur 1 (ou admin)
+POST {{userServiceUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "username": "testuser",
-  "email": "test@campusshare.com",
+  "email": "user1@campusshare.tn",
+  "password": "password123",
+  "firstName": "User",
+  "lastName": "One",
+  "university": "ESPRIT",
+  "field": "Informatique",
+  "level": "4A"
+}
+
+### 1.2 Créer l'utilisateur 2
+POST {{userServiceUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user2@campusshare.tn",
+  "password": "password123",
+  "firstName": "User",
+  "lastName": "Two",
+  "university": "ESPRIT",
+  "field": "Informatique",
+  "level": "4A"
+}
+
+### 1.3 Se connecter pour obtenir un JWT
+POST {{userServiceUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user1@campusshare.tn",
   "password": "password123"
 }
 
-### Observer dans les logs de Moderation :
-### 📩 EVENT REÇU: UserRegistered
-### ✅ ReputationScore créé pour userId=X
+### ========================================
+### 2. TESTS VIA API GATEWAY (Port 5000) OU DIRECT (Port 8088)
+### ========================================
 
-###
-
-### Test 1.2 : Créer un Report (devrait publier ReportSubmitted)
-POST {{baseUrl}}/api/reports
+### 2.1 Créer un Badge (seuil = 1 avis)
+POST {{gatewayUrl}}/api/badges
 Content-Type: application/json
 
 {
-  "reporterId": 1,
-  "targetType": "LISTING",
-  "targetId": 1,
-  "reason": "Contenu inapproprié - test async"
+  "name": "Premier Avis",
+  "description": "Badge obtenu dès le 1er avis reçu",
+  "threshold": 1
 }
 
-### Observer dans les logs de Moderation :
-### ✅ Event publié : ReportSubmitted pour reportId=X
+### 2.2 Créer un Avis (Review) -> vérifie user-service (Sync), attribue Badge, publie BadgeAwarded (Async)
+POST {{gatewayUrl}}/api/reviews
+Content-Type: application/json
 
-###
+{
+  "exchangeId": 1,
+  "authorId": 1,
+  "targetId": 2,
+  "rating": 5,
+  "comment": "Excellent échange !"
+}
 
-### Test 1.3 : Vérifier les queues dans RabbitMQ UI
-### Ouvrir http://localhost:15672
-### Aller dans Queues and Streams
-### Vérifier les queues :
-### - userRegisteredQueue
-### - badgeAwardedQueue
-### - reportSubmittedQueue
-
-### ========================================
-### 2. TESTS DE COMMUNICATION SYNCHRONE (OpenFeign)
-### ========================================
-
-### Test 2.1 : Créer un Report avec vérifications Feign (cas nominal)
-POST {{baseUrl}}/api/reports
+### 2.3 Créer un Signalement (Report) -> vérifie user-service (Sync), publie ReportSubmitted (Async)
+POST {{gatewayUrl}}/api/reports
 Content-Type: application/json
 
 {
   "reporterId": 1,
   "targetType": "USER",
   "targetId": 2,
-  "reason": "Spam répété"
+  "reason": "Comportement inapproprié - test sync/async"
 }
 
-### Résultat attendu : 201 Created
-### Logs attendus :
-### ✅ Reporter vérifié: userId=1
-### ✅ Utilisateur cible vérifié: userId=2
+### 2.4 Vérifier les règles de modération avant décision
+GET {{gatewayUrl}}/api/moderation-actions/rules-check?reportId=1&decision=SUSPEND_USER
+Accept: application/json
 
-###
-
-### Test 2.2 : Reporter inexistant (Feign 404)
-POST {{baseUrl}}/api/reports
+### 2.5 Suspendre l'utilisateur (SUSPEND_USER) -> publie UserSuspended (Async -> user-service + notification-service)
+POST {{gatewayUrl}}/api/moderation-actions
 Content-Type: application/json
 
 {
-  "reporterId": 999,
-  "targetType": "LISTING",
-  "targetId": 1,
-  "reason": "Test avec reporter inexistant"
+  "reportId": 1,
+  "adminId": 1,
+  "decision": "SUSPEND_USER",
+  "note": "Suspension après signalement validé"
 }
 
-### Résultat attendu : 400 Bad Request
-### Message : "Reporter non trouvé avec l'ID: 999"
-
-###
-
-### Test 2.3 : Listing inexistant (Feign 404)
-POST {{baseUrl}}/api/reports
-Content-Type: application/json
-
-{
-  "reporterId": 1,
-  "targetType": "LISTING",
-  "targetId": 999,
-  "reason": "Test avec listing inexistant"
-}
-
-### Résultat attendu : 400 Bad Request
-### Message : "Listing non trouvé avec l'ID: 999"
-
-###
-
-### Test 2.4 : Report sur USER inexistant
-POST {{baseUrl}}/api/reports
+### 2.6 Créer un 2ème signalement pour tester la réactivation
+POST {{gatewayUrl}}/api/reports
 Content-Type: application/json
 
 {
   "reporterId": 1,
   "targetType": "USER",
-  "targetId": 999,
-  "reason": "Test avec utilisateur cible inexistant"
+  "targetId": 2,
+  "reason": "Demande de réactivation du compte"
 }
 
-### Résultat attendu : 400 Bad Request
-### Message : "Utilisateur non trouvé avec l'ID: 999"
+### 2.7 Réactiver l'utilisateur (REACTIVATE_USER) -> appel synchrone user-service active=true
+POST {{gatewayUrl}}/api/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 2,
+  "adminId": 1,
+  "decision": "REACTIVATE_USER",
+  "note": "Compte réactivé après vérification"
+}
 
 ### ========================================
-### 3. TESTS DES AUTRES ENDPOINTS (CRUD)
+### 3. VÉRIFICATIONS DES RÉSULTATS
 ### ========================================
 
-### Test 3.1 : Lister tous les reports
-GET {{baseUrl}}/api/reports
+### 3.1 Vérifier les notifications reçues par l'admin (userId=1 -> REPORT_SUBMITTED)
+GET {{notificationUrl}}/api/notifications/me
+X-User-Id: 1
 Accept: application/json
 
-###
-
-### Test 3.2 : Récupérer un report spécifique
-GET {{baseUrl}}/api/reports/1
+### 3.2 Vérifier les notifications reçues par l'utilisateur 2 (BADGE_AWARDED, USER_SUSPENDED)
+GET {{notificationUrl}}/api/notifications/me
+X-User-Id: 2
 Accept: application/json
 
-###
-
-### Test 3.3 : Mettre à jour un report
-PUT {{baseUrl}}/api/reports/1
-Content-Type: application/json
-
-{
-  "reporterId": 1,
-  "targetType": "LISTING",
-  "targetId": 1,
-  "reason": "Contenu inapproprié - mis à jour",
-  "status": "IN_PROGRESS"
-}
-
-###
-
-### Test 3.4 : Supprimer un report
-DELETE {{baseUrl}}/api/reports/1
-
-### ========================================
-### 4. TESTS DE REPUTATION SCORE
-### ========================================
-
-### Test 4.1 : Lister tous les scores de réputation
-GET {{baseUrl}}/api/reputation-scores
+### 3.3 Vérifier le statut actif/suspendu de l'utilisateur 2 (user-service)
+GET {{userServiceUrl}}/api/users/2
 Accept: application/json
 
-###
-
-### Test 4.2 : Récupérer le score d'un utilisateur
-GET {{baseUrl}}/api/reputation-scores/1
+### 3.4 Vérifier les détails de réputation agrégés (Moderation + User Service)
+GET {{gatewayUrl}}/api/reputation-scores/2/details
 Accept: application/json
 
-###
-
-### Test 4.3 : Créer un score de réputation initial
-POST {{baseUrl}}/api/reputation-scores
-Content-Type: application/json
-
-{
-  "userId": 5,
-  "averageRating": 0.0,
-  "reviewCount": 0
-}
-
-### ========================================
-### 5. TESTS DE BADGES
-### ========================================
-
-### Test 5.1 : Lister tous les badges
-GET {{baseUrl}}/api/badges
+### 3.5 Vérifier les échanges confirmés reçus via RabbitMQ (ExchangeConfirmed)
+GET {{gatewayUrl}}/api/confirmed-exchanges
 Accept: application/json
-
-###
-
-### Test 5.2 : Créer un badge
-POST {{baseUrl}}/api/badges
-Content-Type: application/json
-
-{
-  "name": "Débutant",
-  "description": "Premier badge pour 1 review",
-  "icon": "🏅",
-  "threshold": 1
-}
-
-###
-
-### Test 5.3 : Créer un badge Expert
-POST {{baseUrl}}/api/badges
-Content-Type: application/json
-
-{
-  "name": "Expert",
-  "description": "Badge pour 10 reviews",
-  "icon": "🏆",
-  "threshold": 10
-}
-
-### ========================================
-### 6. TESTS DE REVIEWS
-### ========================================
-
-### Test 6.1 : Créer un review (devrait mettre à jour le score et vérifier les badges)
-POST {{baseUrl}}/api/reviews
-Content-Type: application/json
-
-{
-  "reviewerId": 1,
-  "reviewedUserId": 2,
-  "exchangeId": 1,
-  "rating": 5,
-  "comment": "Excellent échange !"
-}
-
-### Observer les logs :
-### - Mise à jour du ReputationScore
-### - Vérification des badges
-### - Éventuellement : BadgeAwarded event publié
-
-###
-
-### Test 6.2 : Lister tous les reviews
-GET {{baseUrl}}/api/reviews
-Accept: application/json
-
-###
-
-### Test 6.3 : Récupérer les reviews d'un utilisateur
-GET {{baseUrl}}/api/reviews/user/2
-Accept: application/json
-
-### ========================================
-### 7. SCÉNARIOS COMPLETS
-### ========================================
-
-### Scénario 7.1 : Flux complet d'un nouvel utilisateur
-### 1. User Service crée l'utilisateur → UserRegistered event
-### 2. Moderation consomme et crée le ReputationScore
-### 3. User Service vérifie l'email → UserVerified event
-### 4. Moderation consomme et prépare les crédits de bienvenue
-
-###
-
-### Scénario 7.2 : Flux complet d'attribution de badge
-### 1. Créer plusieurs reviews pour un utilisateur
-POST {{baseUrl}}/api/reviews
-Content-Type: application/json
-
-{
-  "reviewerId": 1,
-  "reviewedUserId": 2,
-  "exchangeId": 1,
-  "rating": 5,
-  "comment": "Super !"
-}
-
-### 2. Le ReputationScore est mis à jour
-### 3. BadgeService vérifie si l'utilisateur atteint le seuil
-### 4. Si oui : BadgeAwarded event publié
-### 5. Notification service consomme et envoie la notification
-
-###
-
-### Scénario 7.3 : Flux complet de signalement
-### 1. Un utilisateur crée un signalement
-POST {{baseUrl}}/api/reports
-Content-Type: application/json
-
-{
-  "reporterId": 1,
-  "targetType": "LISTING",
-  "targetId": 3,
-  "reason": "Contenu offensant"
-}
-
-### 2. Moderation vérifie l'existence du reporter (Feign → User Service)
-### 3. Moderation vérifie l'existence du listing (Feign → Catalogue)
-### 4. Report sauvegardé en base
-### 5. ReportSubmitted event publié
-### 6. Notification service consomme et alerte l'admin
-
-### ========================================
-### 8. TESTS DE TOLÉRANCE AUX PANNES
-### ========================================
-
-### Test 8.1 : Créer un report quand User Service est DOWN
-### 1. Arrêter User Service
-### 2. Exécuter :
-POST {{baseUrl}}/api/reports
-Content-Type: application/json
-
-{
-  "reporterId": 1,
-  "targetType": "LISTING",
-  "targetId": 1,
-  "reason": "Test tolérance aux pannes"
-}
-
-### Résultat attendu : 201 Created (avec warning dans les logs)
-### Log : ⚠️ Impossible de vérifier le reporter (service User indisponible)
-
-###
-
-### Test 8.2 : Test de queue persistence
-### 1. Arrêter Moderation Service
-### 2. Créer un utilisateur via User Service (UserRegistered event)
-### 3. Vérifier dans RabbitMQ UI : message en attente dans userRegisteredQueue
-### 4. Redémarrer Moderation Service
-### 5. Observer : message consommé automatiquement
-
-### ========================================
-### 9. VÉRIFICATIONS DANS RABBITMQ UI
-### ========================================
-
-### Ouvrir http://localhost:15672 (guest/guest)
-
-### Vérifier :
-### 1. Queues and Streams → voir toutes les queues déclarées
-### 2. Connections → vérifier que Moderation est connecté
-### 3. Exchanges → voir le default exchange utilisé
-### 4. Get messages → tester manuellement la consommation
-
-### ========================================
-### 10. LOGS À OBSERVER
-### ========================================
-
-### Dans la console de Moderation Service :
-
-### Consumer logs :
-### ===========================
-###  📩 EVENT REÇU: UserRegistered
-### ===========================
-### UserId: 1
-### ✅ ReputationScore créé pour userId=1
-
-### Producer logs :
-### ✅ Event publié : BadgeAwarded pour userId=1, badge=Expert
-### ✅ Event publié : ReportSubmitted pour reportId=5
-
-### Feign logs :
-### ✅ Reporter vérifié: userId=1
-### ✅ Listing vérifié: listingId=1
-### ⚠️ Impossible de vérifier le reporter (service User indisponible)

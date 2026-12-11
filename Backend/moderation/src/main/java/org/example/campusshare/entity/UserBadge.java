@@ -1,6 +1,7 @@
 package org.example.campusshare.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,9 +18,11 @@ public class UserBadge {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
+    @NotNull(message = "userId est obligatoire.")
     @Column(nullable = false)
     private Long userId;
     
+    @NotNull(message = "badgeId est obligatoire.")
     @Column(nullable = false)
     private Long badgeId;
     

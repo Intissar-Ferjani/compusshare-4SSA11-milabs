@@ -48,7 +48,8 @@ public class GatewayApplication {
                                 "/api/user-badges/**",
                                 "/api/moderation-actions/**",
                                 "/api/reviews/**",
-                                "/api/reputation-scores/**")
+                                "/api/reputation-scores/**",
+                                "/api/confirmed-exchanges/**")
                         .uri("lb://moderation"))
 
                 //--------------- Notification

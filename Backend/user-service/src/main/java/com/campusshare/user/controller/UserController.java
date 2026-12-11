@@ -68,12 +68,11 @@ public class UserController {
     }
 
     // -------------------------------------------------------------------------
-    // PATCH /api/users/{id}/status  — ADMIN
+    // PATCH /api/users/{id}/status  — ADMIN ou appel inter-service modération
     // -------------------------------------------------------------------------
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Activer ou désactiver un compte (ADMIN)")
+    @Operation(summary = "Activer ou désactiver un compte (ADMIN ou modération)")
     public ResponseEntity<UserResponse> setUserStatus(
             @PathVariable Long id,
             @RequestParam boolean active) {
