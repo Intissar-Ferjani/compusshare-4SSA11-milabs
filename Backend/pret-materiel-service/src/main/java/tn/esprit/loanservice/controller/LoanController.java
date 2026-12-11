@@ -1,5 +1,6 @@
 package tn.esprit.loanservice.controller;
 
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +16,23 @@ public class LoanController {
  private static final String USER_HEADER="X-User-Id"; private final LoanService service;
  public LoanController(LoanService service){this.service=service;}
  /** Endpoint technique pour initialiser un prêt. En intégration, il sera appelé par Exchange après acceptation d'un échange LOAN. */
- @PostMapping @ResponseStatus(HttpStatus.CREATED) public LoanResponse create(@Valid @RequestBody CreateLoanRequest request){return LoanResponse.from(service.create(request));}
+ @PostMapping
+ @ResponseStatus(HttpStatus.CREATED)
+ public LoanResponse create(@RequestHeader(USER_HEADER) UUID userId,
+                            @Valid @RequestBody CreateLoanRequest request) {
+     return service.create(request, userId);
+ }
  @GetMapping("/me") public List<LoanResponse> mine(@RequestHeader(USER_HEADER) UUID userId,@RequestParam(required=false) LoanStatus status){return service.myLoans(userId,status).stream().map(LoanResponse::from).toList();}
  @GetMapping("/{id}") public LoanResponse get(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId){return LoanResponse.from(service.getForParticipant(id,userId));}
  @PatchMapping("/{id}/handover") public LoanResponse handover(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId,@Valid @RequestBody(required=false) ConditionReportDetailsRequest details){return LoanResponse.from(service.handover(id,userId,details));}
  @PatchMapping("/{id}/return") public LoanResponse returned(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId,@Valid @RequestBody(required=false) ConditionReportDetailsRequest details){return LoanResponse.from(service.markReturned(id,userId,details));}
  @GetMapping("/{id}/reports") public List<ConditionReportResponse> reports(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId){return service.getReports(id,userId).stream().map(ConditionReportResponse::from).toList();}
- @PostMapping("/{id}/reports") @ResponseStatus(HttpStatus.CREATED) public ConditionReportResponse addReport(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId,@Valid @RequestBody ConditionReportRequest request){return ConditionReportResponse.from(service.addReport(id,userId,request));}
+    @PostMapping("/test-trigger-late")
+    public String testLate() {
+        int count = service.markLateLoans();
+        return count + " alertes LoanLate envoyées à RabbitMQ.";
+    }
 }
+
+
+

@@ -2,6 +2,7 @@ package tn.esprit.loanservice.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +24,13 @@ public class Loan {
     @OrderBy("createdAt ASC") private List<ConditionReport> reports=new ArrayList<>();
     @OneToMany(mappedBy="loan", cascade=CascadeType.ALL, orphanRemoval=true)
     private List<Reminder> reminders=new ArrayList<>();
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
+    @PrePersist
+    void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
     protected Loan() {}
     public Loan(UUID exchangeId, UUID listingId, UUID borrowerId, UUID lenderId, LocalDate dueDate) {
         this.exchangeId=exchangeId; this.listingId=listingId; this.borrowerId=borrowerId;
