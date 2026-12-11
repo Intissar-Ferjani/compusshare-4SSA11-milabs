@@ -96,6 +96,15 @@ public class GatewayApplication {
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://catalogue"))
 
+                //--------------- payment
+                // Exchange API
+                .route("credit-api", r -> r.path("/api/payments/**")
+                        .uri("lb://credit-payment"))
+                // Exchange docs (used by Swagger)
+                .route("credit-docs", r -> r.path("/credit-payment/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://credit-payment"))
+
 
 
                 .build();
