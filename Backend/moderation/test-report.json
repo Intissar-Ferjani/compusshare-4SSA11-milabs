@@ -1,0 +1,7 @@
+{
+  "reporterId": 1,
+  "targetType": "USER",
+  "targetId": 2,
+  "reason": "Test communication synchrone et asynchrone",
+  "status": "OPEN"
+}

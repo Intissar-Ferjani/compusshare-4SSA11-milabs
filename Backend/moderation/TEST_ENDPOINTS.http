@@ -1,0 +1,343 @@
+### Fichier de test pour les endpoints du microservice Réputation & Modération
+### Utilisez ce fichier avec IntelliJ IDEA HTTP Client ou VS Code REST Client
+
+@baseUrl = http://localhost:8080/api
+
+### ========================================
+### BADGES
+### ========================================
+
+### 1. Créer un badge
+POST {{baseUrl}}/badges
+Content-Type: application/json
+
+{
+  "name": "Helper Bronze",
+  "description": "5 échanges réussis",
+  "threshold": 5
+}
+
+### 2. Créer un autre badge
+POST {{baseUrl}}/badges
+Content-Type: application/json
+
+{
+  "name": "Helper Silver",
+  "description": "15 échanges réussis",
+  "threshold": 15
+}
+
+### 3. Obtenir tous les badges
+GET {{baseUrl}}/badges
+
+### 4. Obtenir un badge par ID
+GET {{baseUrl}}/badges/1
+
+### 5. Obtenir un badge par nom
+GET {{baseUrl}}/badges/name/Helper Bronze
+
+### 6. Mettre à jour un badge
+PUT {{baseUrl}}/badges/1
+Content-Type: application/json
+
+{
+  "name": "Helper Bronze",
+  "description": "5 échanges réussis - Mis à jour",
+  "threshold": 5
+}
+
+### 7. Supprimer un badge
+DELETE {{baseUrl}}/badges/1
+
+### ========================================
+### REPUTATION SCORES
+### ========================================
+
+### 1. Créer un score de réputation
+POST {{baseUrl}}/reputation-scores
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "averageRating": 4.5,
+  "reviewCount": 10
+}
+
+### 2. Créer un autre score
+POST {{baseUrl}}/reputation-scores
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "averageRating": 4.8,
+  "reviewCount": 25
+}
+
+### 3. Obtenir tous les scores
+GET {{baseUrl}}/reputation-scores
+
+### 4. Obtenir le score d'un utilisateur
+GET {{baseUrl}}/reputation-scores/1
+
+### 5. Mettre à jour un score
+PUT {{baseUrl}}/reputation-scores/1
+Content-Type: application/json
+
+{
+  "averageRating": 4.7,
+  "reviewCount": 15
+}
+
+### 6. Supprimer un score
+DELETE {{baseUrl}}/reputation-scores/1
+
+### ========================================
+### USER BADGES
+### ========================================
+
+### 1. Attribuer un badge à un utilisateur
+POST {{baseUrl}}/user-badges
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "badgeId": 1
+}
+
+### 2. Attribuer un autre badge
+POST {{baseUrl}}/user-badges
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "badgeId": 2
+}
+
+### 3. Obtenir toutes les attributions
+GET {{baseUrl}}/user-badges
+
+### 4. Obtenir une attribution par ID
+GET {{baseUrl}}/user-badges/1
+
+### 5. Obtenir tous les badges d'un utilisateur
+GET {{baseUrl}}/user-badges/user/1
+
+### 6. Obtenir tous les utilisateurs avec un badge
+GET {{baseUrl}}/user-badges/badge/1
+
+### 7. Mettre à jour une attribution
+PUT {{baseUrl}}/user-badges/1
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "badgeId": 2
+}
+
+### 8. Supprimer une attribution
+DELETE {{baseUrl}}/user-badges/1
+
+### ========================================
+### REPORTS
+### ========================================
+
+### 1. Créer un signalement
+POST {{baseUrl}}/reports
+Content-Type: application/json
+
+{
+  "reporterId": 1,
+  "targetType": "USER",
+  "targetId": 5,
+  "reason": "Comportement inapproprié",
+  "status": "OPEN"
+}
+
+### 2. Créer un autre signalement
+POST {{baseUrl}}/reports
+Content-Type: application/json
+
+{
+  "reporterId": 2,
+  "targetType": "CONTENT",
+  "targetId": 10,
+  "reason": "Contenu offensant",
+  "status": "OPEN"
+}
+
+### 3. Obtenir tous les signalements
+GET {{baseUrl}}/reports
+
+### 4. Obtenir un signalement par ID
+GET {{baseUrl}}/reports/1
+
+### 5. Obtenir les signalements par statut (OPEN)
+GET {{baseUrl}}/reports/status/OPEN
+
+### 6. Obtenir les signalements par statut (RESOLVED)
+GET {{baseUrl}}/reports/status/RESOLVED
+
+### 7. Obtenir les signalements d'un rapporteur
+GET {{baseUrl}}/reports/reporter/1
+
+### 8. Obtenir les signalements d'une cible
+GET {{baseUrl}}/reports/target/5
+
+### 9. Mettre à jour un signalement
+PUT {{baseUrl}}/reports/1
+Content-Type: application/json
+
+{
+  "reporterId": 1,
+  "targetType": "USER",
+  "targetId": 5,
+  "reason": "Comportement inapproprié - Confirmé",
+  "status": "RESOLVED"
+}
+
+### 10. Supprimer un signalement
+DELETE {{baseUrl}}/reports/1
+
+### ========================================
+### MODERATION ACTIONS
+### ========================================
+
+### 1. Créer une action de modération
+POST {{baseUrl}}/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 1,
+  "adminId": 100,
+  "decision": "WARN",
+  "note": "Premier avertissement pour comportement inapproprié"
+}
+
+### 2. Créer une autre action
+POST {{baseUrl}}/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 2,
+  "adminId": 100,
+  "decision": "HIDE_CONTENT",
+  "note": "Contenu masqué après vérification"
+}
+
+### 3. Obtenir toutes les actions
+GET {{baseUrl}}/moderation-actions
+
+### 4. Obtenir une action par ID
+GET {{baseUrl}}/moderation-actions/1
+
+### 5. Obtenir l'action pour un signalement
+GET {{baseUrl}}/moderation-actions/report/1
+
+### 6. Obtenir toutes les actions d'un admin
+GET {{baseUrl}}/moderation-actions/admin/100
+
+### 7. Mettre à jour une action
+PUT {{baseUrl}}/moderation-actions/1
+Content-Type: application/json
+
+{
+  "reportId": 1,
+  "adminId": 100,
+  "decision": "SUSPEND_USER",
+  "note": "Récidive - Suspension de 7 jours"
+}
+
+### 8. Supprimer une action
+DELETE {{baseUrl}}/moderation-actions/1
+
+### ========================================
+### REVIEWS (Existant - ne pas modifier)
+### ========================================
+
+### 1. Obtenir tous les reviews
+GET {{baseUrl}}/reviews
+
+### 2. Obtenir un review par ID
+GET {{baseUrl}}/reviews/1
+
+### 3. Créer un review (selon l'implémentation existante)
+POST {{baseUrl}}/reviews
+Content-Type: application/json
+
+{
+  "exchangeId": "550e8400-e29b-41d4-a716-446655440000",
+  "authorId": "660e8400-e29b-41d4-a716-446655440001",
+  "targetId": "770e8400-e29b-41d4-a716-446655440002",
+  "rating": 5,
+  "comment": "Excellent échange !"
+}
+
+### ========================================
+### SCÉNARIO DE TEST COMPLET
+### ========================================
+
+### Étape 1 : Créer des badges
+POST {{baseUrl}}/badges
+Content-Type: application/json
+
+{
+  "name": "Helper Gold",
+  "description": "10 échanges réussis",
+  "threshold": 10
+}
+
+### Étape 2 : Créer un score de réputation
+POST {{baseUrl}}/reputation-scores
+Content-Type: application/json
+
+{
+  "userId": 123,
+  "averageRating": 4.5,
+  "reviewCount": 10
+}
+
+### Étape 3 : Attribuer le badge à l'utilisateur
+POST {{baseUrl}}/user-badges
+Content-Type: application/json
+
+{
+  "userId": 123,
+  "badgeId": 1
+}
+
+### Étape 4 : Créer un signalement
+POST {{baseUrl}}/reports
+Content-Type: application/json
+
+{
+  "reporterId": 456,
+  "targetType": "USER",
+  "targetId": 789,
+  "reason": "Spam répété",
+  "status": "OPEN"
+}
+
+### Étape 5 : Traiter le signalement
+POST {{baseUrl}}/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 1,
+  "adminId": 999,
+  "decision": "WARN",
+  "note": "Avertissement officiel"
+}
+
+### Étape 6 : Mettre à jour le statut du signalement
+PUT {{baseUrl}}/reports/1
+Content-Type: application/json
+
+{
+  "reporterId": 456,
+  "targetType": "USER",
+  "targetId": 789,
+  "reason": "Spam répété",
+  "status": "RESOLVED"
+}
+
+### Fin des tests
