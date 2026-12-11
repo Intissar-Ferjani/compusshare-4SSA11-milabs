@@ -1,1 +1,3 @@
-tn\esprit\creditpaymentservice\producer\PaymentProducer.class
+tn\esprit\creditpaymentservice\consumer\ExchangeConsumer.class
+tn\esprit\creditpaymentservice\config\ExchangeRabbitConfig.class
+tn\esprit\creditpaymentservice\event\ExchangeEvent.class

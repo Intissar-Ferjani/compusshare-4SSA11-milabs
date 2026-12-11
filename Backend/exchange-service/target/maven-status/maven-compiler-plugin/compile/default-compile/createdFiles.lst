@@ -1,0 +1,3 @@
+tn\esprit\exchangeservice\event\ExchangeEvent.class
+tn\esprit\exchangeservice\config\ExchangeRabbitConfig.class
+tn\esprit\exchangeservice\producer\ExchangeProducer$1.class
