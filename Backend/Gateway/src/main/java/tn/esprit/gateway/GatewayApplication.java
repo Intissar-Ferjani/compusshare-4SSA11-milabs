@@ -82,6 +82,24 @@ public class GatewayApplication {
                                 "/v3/api-docs"))
                         .uri("lb://user-service"))
 
+
+
+                //--------------- Catalogue
+                // Catalogue API (listings, categories, alerts)
+                .route("catalogue-api", r -> r.path(
+                        "/api/listings", "/api/listings/**",
+                        "/api/categories", "/api/categories/**",
+                        "/api/alerts", "/api/alerts/**")
+                .uri("lb://catalogue"))
+                // Catalogue docs (used by Swagger)
+                .route("catalogue-docs", r -> r.path("/catalogue/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://catalogue"))
+
+
+
                 .build();
+
+
     }
 }
