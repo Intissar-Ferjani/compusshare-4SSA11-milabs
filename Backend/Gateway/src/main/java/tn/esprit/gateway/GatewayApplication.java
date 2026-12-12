@@ -43,13 +43,72 @@ public class GatewayApplication {
                 .route("moderation-docs", r -> r.path("/moderation/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://moderation"))
-                .route("notifcation-api", r -> r.path("/api/notifications")
+
+                //--------------- Notification
+                .route("notification-api", r -> r.path("/api/notifications/**")
                         .uri("lb://notification-service"))
                 // Exchange docs (used by Swagger)
-                .route("notification-docs", r -> r.path("/notification-service/**")
+                .route("notification-docs", r -> r.path("/notification/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://notification-service"))
 
+                // =============== USER AUTH ===============
+
+                .route("user-auth", r -> r.path("/api/auth/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER MANAGEMENT ===============
+
+                .route("user-api", r -> r.path(
+                                "/api/users",
+                                "/api/users/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER PROFILES ===============
+
+                .route("user-profiles", r -> r.path(
+                                "/api/profiles",
+                                "/api/profiles/**")
+                        .uri("lb://user-service"))
+
+
+                // =============== USER SWAGGER ===============
+
+                .route("user-docs", r -> r.path("/user/v3/api-docs")
+                        .filters(f -> f.rewritePath(
+                                "/user/v3/api-docs",
+                                "/v3/api-docs"))
+                        .uri("lb://user-service"))
+
+
+
+                //--------------- Catalogue
+                // Catalogue API (listings, categories, alerts)
+                .route("catalogue-api", r -> r.path(
+                        "/api/listings", "/api/listings/**",
+                        "/api/categories", "/api/categories/**",
+                        "/api/alerts", "/api/alerts/**")
+                .uri("lb://catalogue"))
+                // Catalogue docs (used by Swagger)
+                .route("catalogue-docs", r -> r.path("/catalogue/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://catalogue"))
+
+                //--------------- payment
+                // Exchange API
+                .route("credit-api", r -> r.path("/api/payments/**")
+                        .uri("lb://credit-payment"))
+                // Exchange docs (used by Swagger)
+                .route("credit-docs", r -> r.path("/credit-payment/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://credit-payment"))
+
+
+
                 .build();
+
+
     }
 }

@@ -61,7 +61,7 @@ public class LoanService {
         LocalDate due = dto.dueDate() == null ? LocalDate.now().plusDays(defaultDurationDays) : dto.dueDate();
         if (!due.isAfter(LocalDate.now())) {
             throw new BadRequestException("La date de retour doit être postérieure à aujourd'hui.");
-       }
+        }
 
         Loan loan = mapper.toEntity(dto, due);
         loan.addReminder(new Reminder(due.minusDays(reminderDaysBeforeDue).atTime(LocalTime.of(9, 0))));
@@ -105,10 +105,11 @@ public class LoanService {
         }
         Loan saved = loans.save(l);
 
-        publishAfterCommit("LoanStarted | Le prêt " + saved.getId()
-                + " pour l'offre " + saved.getListingId()
-                + " a démarré. Retour prévu le " + saved.getDueDate()
-                + ". Emprunteur : " + saved.getBorrowerId());
+        // LoanStarted : Catalogue + Notification
+        publishToCatalogueAndNotification("LoanStarted | listingId=" + saved.getListingId()
+                + ", loanId=" + saved.getId()
+                + ", dueDate=" + saved.getDueDate()
+                + ", borrowerId=" + saved.getBorrowerId());
 
         return saved;
     }
@@ -128,9 +129,10 @@ public class LoanService {
         }
         Loan saved = loans.save(l);
 
-        publishAfterCommit("LoanReturned | Le prêt " + saved.getId()
-                + " pour l'offre " + saved.getListingId()
-                + " a été retourné. Prêteur : " + saved.getLenderId());
+        // LoanReturned : Catalogue + Notification
+        publishToCatalogueAndNotification("LoanReturned | listingId=" + saved.getListingId()
+                + ", loanId=" + saved.getId()
+                + ", lenderId=" + saved.getLenderId());
 
         return saved;
     }
@@ -166,9 +168,10 @@ public class LoanService {
         for (Loan l : due) {
             if (l.getStartDate() == null) {
                 continue; // matériel pas encore remis : pas de retard
-           }
+            }
             if (l.markLateIfDue(LocalDate.now())) {
                 changed++;
+                // LoanLate : Notification seule
                 publishAfterCommit("LoanLate | Alerte : Le prêt " + l.getId()
                         + " pour l'offre " + l.getListingId()
                         + " est en retard. Il devait être rendu le " + l.getDueDate()
@@ -190,6 +193,7 @@ public class LoanService {
             }
             r.markSent();
             sent++;
+            // LoanDueSoon : Notification seule
             publishAfterCommit("LoanDueSoon | Rappel : Le prêt " + l.getId()
                     + " pour l'offre " + l.getListingId()
                     + " doit être rendu le " + l.getDueDate()
@@ -198,11 +202,23 @@ public class LoanService {
         return sent;
     }
 
+    /** Notification seulement (LoanCreated, LoanLate, LoanDueSoon). */
     private void publishAfterCommit(String message) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 loanProducer.envoyerNotification(message);
+            }
+        });
+    }
+
+    /** Catalogue + Notification (LoanStarted, LoanReturned). */
+    private void publishToCatalogueAndNotification(String message) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                loanProducer.envoyerNotification(message);
+                loanProducer.envoyerCatalogue(message);
             }
         });
     }

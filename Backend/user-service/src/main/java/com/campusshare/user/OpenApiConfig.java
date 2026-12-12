@@ -1,28 +1,24 @@
-package com.campusshare.user.config;
+
+package com.campusshare.user;
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Configuration Swagger / OpenAPI 3.
- *
- * Affiche le bouton « Authorize » permettant de saisir un Bearer JWT
- * et de tester les endpoints protégés directement depuis l'UI Swagger.
- *
- * URL : http://localhost:8081/swagger-ui/index.html
- */
+import java.util.List;
+
 @Configuration
 @SecurityScheme(
         name = "bearerAuth",
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Saisir le token JWT obtenu via POST /api/auth/login"
+        description = "Token JWT obtenu via POST /api/auth/login"
 )
 public class OpenApiConfig {
 
@@ -30,11 +26,15 @@ public class OpenApiConfig {
     public OpenAPI campusShareOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("CampusShare — User Service API")
-                        .description("Microservice de gestion des utilisateurs et profils CampusShare")
+                        .title("CampusShare - User Service API")
+                        .description("API de gestion des utilisateurs et profils")
                         .version("1.0.0")
                         .contact(new Contact()
-                                .name("CampusShare Team")
-                                .email("contact@campusshare.com")));
+                                .name("CampusShare Team")))
+                .servers(List.of(
+                        new Server()
+                                .url("http://localhost:5000")
+                                .description("API Gateway")
+                ));
     }
 }
