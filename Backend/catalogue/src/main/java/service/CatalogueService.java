@@ -2,8 +2,14 @@ package service;
 
 import model.*;
 import org.springframework.stereotype.Service;
-import repository.*;
+import repository.AlertRepository;
+import repository.CategoryRepository;
+import repository.ListingRepository;
+import tn.esprit.catalogue.event.AlertMatchedEvent;
+import tn.esprit.catalogue.event.ListingCreatedEvent;
+import tn.esprit.catalogue.messaging.CatalogueEventPublisher;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -12,13 +18,16 @@ public class CatalogueService {
     private final ListingRepository listingRepository;
     private final CategoryRepository categoryRepository;
     private final AlertRepository alertRepository;
+    private final CatalogueEventPublisher eventPublisher;
 
     public CatalogueService(ListingRepository listingRepository,
                             CategoryRepository categoryRepository,
-                            AlertRepository alertRepository) {
+                            AlertRepository alertRepository,
+                            CatalogueEventPublisher eventPublisher) {
         this.listingRepository = listingRepository;
         this.categoryRepository = categoryRepository;
         this.alertRepository = alertRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // --- Listings CRUD ---
@@ -26,7 +35,49 @@ public class CatalogueService {
         if (listing.getStatus() == null) {
             listing.setStatus(ListingStatus.AVAILABLE);
         }
-        return listingRepository.save(listing);
+        Listing saved = listingRepository.save(listing);
+
+        eventPublisher.publishListingCreated(new ListingCreatedEvent(
+                saved.getId(), saved.getOwnerId(), saved.getTitle(), saved.getCategoryId(),
+                saved.getType() != null ? saved.getType().name() : null,
+                LocalDateTime.now()));
+
+        matchAlerts(saved);
+        return saved;
+    }
+
+    /** Matching interne : ListingCreated déclenche la comparaison avec les alertes actives. */
+    private void matchAlerts(Listing listing) {
+        // Une demande (WANTED) n'est pas une offre : elle ne déclenche pas d'alerte.
+        if (listing.getType() == ListingType.WANTED) return;
+
+        for (Alert alert : alertRepository.findByActiveTrue()) {
+            if (alert.getUserId() != null && alert.getUserId().equals(listing.getOwnerId())) continue;
+            if (matches(alert, listing)) {
+                eventPublisher.publishAlertMatched(new AlertMatchedEvent(
+                        alert.getId(), alert.getUserId(), listing.getId(),
+                        listing.getTitle(), LocalDateTime.now()));
+            }
+        }
+    }
+
+    private boolean matches(Alert alert, Listing listing) {
+        boolean hasCategory = alert.getCategoryId() != null && !alert.getCategoryId().isBlank();
+        boolean hasKeywords = alert.getKeywords() != null && !alert.getKeywords().isBlank();
+        if (!hasCategory && !hasKeywords) return false;
+
+        if (hasCategory && !alert.getCategoryId().equals(listing.getCategoryId())) return false;
+
+        if (hasKeywords) {
+            String text = ((listing.getTitle() == null ? "" : listing.getTitle()) + " "
+                    + (listing.getDescription() == null ? "" : listing.getDescription())).toLowerCase();
+            boolean anyKeyword = false;
+            for (String kw : alert.getKeywords().toLowerCase().split("[,\\s]+")) {
+                if (!kw.isBlank() && text.contains(kw)) { anyKeyword = true; break; }
+            }
+            if (!anyKeyword) return false;
+        }
+        return true;
     }
 
     public List<Listing> getAllListings(String keyword, String categoryId, String filiere, String niveau, ListingType type) {
