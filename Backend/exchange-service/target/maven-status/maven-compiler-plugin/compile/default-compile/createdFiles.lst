@@ -1,3 +1,11 @@
-tn\esprit\exchangeservice\event\ExchangeEvent.class
-tn\esprit\exchangeservice\config\ExchangeRabbitConfig.class
+tn\esprit\exchangeservice\client\FeignAuthInterceptor.class
+tn\esprit\exchangeservice\client\CreditClient.class
+tn\esprit\exchangeservice\client\UserClient.class
+tn\esprit\exchangeservice\client\dto\HoldResponse.class
+tn\esprit\exchangeservice\client\dto\UserDto.class
 tn\esprit\exchangeservice\producer\ExchangeProducer$1.class
+tn\esprit\exchangeservice\client\dto\ListingDto.class
+tn\esprit\exchangeservice\event\ExchangeEvent.class
+tn\esprit\exchangeservice\client\dto\HoldCreateRequest.class
+tn\esprit\exchangeservice\config\ExchangeRabbitConfig.class
+tn\esprit\exchangeservice\client\CatalogueClient.class

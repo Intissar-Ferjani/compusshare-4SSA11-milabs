@@ -1,5 +1,8 @@
 package tn.esprit.exchangeservice.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -51,6 +54,41 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> unreadable(Exception ex) {
         return build(HttpStatus.BAD_REQUEST, "Malformed request: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.Unauthorized.class)
+    public ResponseEntity<ErrorResponse> feignUnauthorized(FeignException.Unauthorized ex) {
+        return build(HttpStatus.UNAUTHORIZED, "Remote unauthorized: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.Forbidden.class)
+    public ResponseEntity<ErrorResponse> feignForbidden(FeignException.Forbidden ex) {
+        return build(HttpStatus.FORBIDDEN, "Remote forbidden: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<ErrorResponse> feignNotFound(FeignException.NotFound ex) {
+        return build(HttpStatus.NOT_FOUND, "Remote resource not found: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.BadRequest.class)
+    public ResponseEntity<ErrorResponse> feignBadRequest(FeignException.BadRequest ex) {
+        return build(HttpStatus.BAD_REQUEST, "Remote validation error: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.Conflict.class)
+    public ResponseEntity<ErrorResponse> feignConflict(FeignException.Conflict ex) {
+        return build(HttpStatus.CONFLICT, "Remote conflict: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<ErrorResponse> feignDecode(DecodeException ex) {
+        return build(HttpStatus.BAD_GATEWAY, "Invalid response from remote service: " + ex.getMessage());
+    }
+
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<ErrorResponse> feignUnavailable(FeignException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Remote service unavailable: " + ex.getMessage());
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message) {

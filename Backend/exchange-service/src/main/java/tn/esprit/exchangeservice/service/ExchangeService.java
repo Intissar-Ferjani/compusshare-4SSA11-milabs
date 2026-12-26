@@ -3,6 +3,12 @@ package tn.esprit.exchangeservice.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.exchangeservice.client.CatalogueClient;
+import tn.esprit.exchangeservice.client.CreditClient;
+import tn.esprit.exchangeservice.client.UserClient;
+import tn.esprit.exchangeservice.client.dto.HoldCreateRequest;
+import tn.esprit.exchangeservice.client.dto.ListingDto;
+import tn.esprit.exchangeservice.client.dto.UserDto;
 import tn.esprit.exchangeservice.dto.ExchangeCreateRequest;
 import tn.esprit.exchangeservice.dto.ExchangeResponse;
 import tn.esprit.exchangeservice.dto.ExchangeUpdateRequest;
@@ -32,17 +38,30 @@ public class ExchangeService {
     private final ConfirmationRepository confirmationRepository;
     private final ExchangeMapper mapper;
     private final ExchangeProducer exchangeProducer;
+    private final CatalogueClient catalogueClient;
+    private final CreditClient creditClient;
+    private final UserClient userClient;
 
-    // TODO (integration phase): before saving, call Catalogue (GET /api/listings/{id})
-    // and Credits (POST /api/wallets/holds) with OpenFeign.
     public ExchangeResponse create(ExchangeCreateRequest dto, UUID requesterId) {
         if (requesterId.equals(dto.providerId())) {
             throw new BadRequestException("Requester and provider must be different users");
         }
 
+        validateActiveUser(requesterId, "Requester");
+        validateActiveUser(dto.providerId(), "Provider");
+
+        ListingDto listing = catalogueClient.getListingById(dto.listingId());
+        if (!"AVAILABLE".equals(listing.status())) {
+            throw new IllegalStateException("Listing is not available (status: " + listing.status() + ")");
+        }
+
         ExchangeRequest saved = exchangeRepository.save(mapper.toEntity(dto, requesterId));
         conversationRepository.save(new Conversation(saved.getId()));
         Confirmation confirmation = confirmationRepository.save(new Confirmation(saved.getId()));
+
+        if (saved.getCreditAmount() > 0) {
+            creditClient.createHold(new HoldCreateRequest(saved.getId(), requesterId, saved.getCreditAmount()));
+        }
 
         exchangeProducer.publishRequested(saved);
 
@@ -134,6 +153,13 @@ public class ExchangeService {
     }
 
     // ---------- helpers ----------
+
+    private void validateActiveUser(UUID userId, String roleLabel) {
+        UserDto user = userClient.getUserById(userId.toString());
+        if (!user.active()) {
+            throw new ForbiddenException(roleLabel + " account is suspended or inactive");
+        }
+    }
 
     private ExchangeRequest findExchange(UUID id) {
         return exchangeRepository.findById(id)
