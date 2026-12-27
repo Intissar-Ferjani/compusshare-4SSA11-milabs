@@ -42,6 +42,37 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
+  # Le microservice en conteneur : http://localhost:8083/swagger-ui.html
+  # Lancé seulement sur demande : docker compose --profile app up -d
+  user-service:
+    build: .
+    image: user-service
+    container_name: userContainer
+    profiles: [app]
+    ports:
+      - "127.0.0.1:8083:8081"
+    environment:
+      DB_URL: jdbc:postgresql://user-db:5432/campusshare_user_db
+      DB_USERNAME: ${DB_USERNAME:?voir .env.example}
+      DB_PASSWORD: ${DB_PASSWORD:?voir .env.example}
+      # Keycloak est joint par le réseau Docker, mais ses tokens portent toujours l'adresse localhost
+      KEYCLOAK_URL: http://keycloak:8180
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?voir .env.example}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+      # RabbitMQ et Eureka tournent sur le PC, hors de Docker
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-host.docker.internal}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka
+      # Adresse donnée à la gateway, qui tourne aussi sur le PC
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: localhost
+      EUREKA_INSTANCE_NON_SECURE_PORT: 8083
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - user-db
+      - keycloak
+
 volumes:
   user-db-data:
   keycloak-data:

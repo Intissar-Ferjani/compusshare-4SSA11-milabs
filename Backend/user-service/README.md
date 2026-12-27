@@ -22,6 +22,16 @@ Prérequis : Java 17 et Docker.
 
 Le premier compte ADMIN de CampusShare est celui de `APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`.
 
+## Lancer le service dans Docker
+
+```
+./mvnw clean install
+docker build -t user-service .
+docker compose --profile app up -d
+```
+
+Le conteneur `userContainer` répond sur http://localhost:8083/swagger-ui.html (port 8083 du PC vers 8081 du conteneur). Les variables viennent du `.env`. Eureka et RabbitMQ restent lancés sur le PC.
+
 ## Événements RabbitMQ
 
 | Événement | Sens | Exchange (topic) | Clé |
