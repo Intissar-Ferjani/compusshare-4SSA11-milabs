@@ -1,123 +1,105 @@
 package com.campusshare.user.exception;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // -------------------------------------------------------------------------
-    // Helper
-    // -------------------------------------------------------------------------
-
-    private Map<String, Object> buildBody(HttpStatus status, String message) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", status.value());
-        body.put("message", message);
-        body.put("timestamp", LocalDateTime.now().toString());
-        return body;
-    }
-
-    // -------------------------------------------------------------------------
-    // 400 — Données invalides
-    // -------------------------------------------------------------------------
-
-    /** Bean Validation (@Valid) : retourne la liste des champs en erreur. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
-        List<String> errors = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(fe -> fe.getField() + " : " + fe.getDefaultMessage())
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
+        List<String> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + " : " + error.getDefaultMessage())
                 .toList();
-
-        Map<String, Object> body = buildBody(HttpStatus.BAD_REQUEST, "Données invalides");
-        body.put("errors", errors);
-        return ResponseEntity.badRequest().body(body);
+        return ResponseEntity.badRequest()
+                .body(ApiError.of(HttpStatus.BAD_REQUEST, "Données invalides", errors));
     }
 
-    /** Token de vérification invalide ou expiré. */
-    @ExceptionHandler(InvalidTokenException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidToken(InvalidTokenException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(buildBody(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Corps de la requête illisible");
     }
 
-    // -------------------------------------------------------------------------
-    // 401 — Authentification invalide
-    // -------------------------------------------------------------------------
-
-    /** Mauvais identifiants (email / mot de passe). */
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<Map<String, Object>> handleBadCredentials(BadCredentialsException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(buildBody(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Valeur invalide pour le paramètre : " + ex.getName());
     }
 
-    /** Compte désactivé. */
-    @ExceptionHandler(DisabledException.class)
-    public ResponseEntity<Map<String, Object>> handleDisabled(DisabledException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(buildBody(HttpStatus.UNAUTHORIZED, "Compte désactivé"));
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ApiError> handleInvalidRequest(InvalidRequestException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // -------------------------------------------------------------------------
-    // 403 — Accès refusé
-    // -------------------------------------------------------------------------
+    @ExceptionHandler(LastAdminException.class)
+    public ResponseEntity<ApiError> handleLastAdmin(LastAdminException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
 
-    /** Utilisateur authentifié mais sans les droits nécessaires. */
+    /** Identifiants refusés, compte désactivé, session expirée. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthentication(AuthenticationException ex) {
+        return error(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(buildBody(HttpStatus.FORBIDDEN, "Accès refusé"));
+    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
+        return error(HttpStatus.FORBIDDEN, "Accès refusé");
     }
 
-    // -------------------------------------------------------------------------
-    // 404 — Ressource introuvable
-    // -------------------------------------------------------------------------
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ApiError> handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(buildBody(HttpStatus.NOT_FOUND, ex.getMessage()));
+    public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
-
-    // -------------------------------------------------------------------------
-    // 409 — Conflit
-    // -------------------------------------------------------------------------
 
     @ExceptionHandler(EmailAlreadyUsedException.class)
-    public ResponseEntity<Map<String, Object>> handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(buildBody(HttpStatus.CONFLICT, ex.getMessage()));
+    public ResponseEntity<ApiError> handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    // -------------------------------------------------------------------------
-    // 500 — Erreur interne (filet de sécurité)
-    // -------------------------------------------------------------------------
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleConflict(DataIntegrityViolationException ex) {
+        log.warn("Contrainte de base de données violée", ex);
+        return error(HttpStatus.CONFLICT, "Conflit avec des données existantes");
+    }
 
+    @ExceptionHandler(KeycloakException.class)
+    public ResponseEntity<ApiError> handleKeycloak(KeycloakException ex) {
+        log.error("Erreur Keycloak", ex);
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Service d'authentification indisponible");
+    }
+
+    /** Filet de sécurité : le détail technique est journalisé, jamais renvoyé au client. */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        // On ne renvoie pas le détail technique au client
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(buildBody(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur"));
+    public ResponseEntity<ApiError> handleGeneric(Exception ex) {
+        // Erreurs HTTP de Spring MVC : route inconnue, méthode non supportée, paramètre absent...
+        if (ex instanceof ErrorResponse springError) {
+            return error(springError.getStatusCode(), "Requête invalide");
+        }
+        log.error("Erreur inattendue", ex);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur");
+    }
+
+    private ResponseEntity<ApiError> error(HttpStatusCode status, String message) {
+        return ResponseEntity.status(status).body(ApiError.of(status, message));
     }
 }

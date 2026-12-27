@@ -2,13 +2,15 @@ package com.campusshare.user.dto;
 
 import com.campusshare.user.entity.Profile;
 
+import java.util.UUID;
+
 /**
  * DTO de réponse pour un profil utilisateur.
  * Évite la sérialisation directe de l'entité JPA (relation lazy User).
  */
 public record ProfileResponse(
         Long id,
-        Long userId,
+        UUID userId,
         String firstName,
         String lastName,
         String university,

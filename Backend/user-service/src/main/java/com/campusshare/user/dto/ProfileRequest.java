@@ -5,19 +5,19 @@ import jakarta.validation.constraints.Size;
 
 public record ProfileRequest(
 
-        @NotBlank
+        @NotBlank @Size(max = 255)
         String firstName,
 
-        @NotBlank
+        @NotBlank @Size(max = 255)
         String lastName,
 
-        @NotBlank
+        @NotBlank @Size(max = 255)
         String university,
 
-        @NotBlank
+        @NotBlank @Size(max = 255)
         String field,
 
-        @NotBlank
+        @NotBlank @Size(max = 255)
         String level,
 
         @Size(max = 1000)

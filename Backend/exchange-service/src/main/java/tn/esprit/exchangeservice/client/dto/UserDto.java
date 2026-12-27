@@ -1,9 +1,10 @@
 package tn.esprit.exchangeservice.client.dto;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record UserDto(
-        Long id,
+        UUID id,
         String email,
         String role,
         boolean verified,

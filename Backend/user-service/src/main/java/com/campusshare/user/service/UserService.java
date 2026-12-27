@@ -2,123 +2,147 @@ package com.campusshare.user.service;
 
 import com.campusshare.user.dto.UpdateUserRequest;
 import com.campusshare.user.dto.UserResponse;
+import com.campusshare.user.entity.Role;
 import com.campusshare.user.entity.User;
 import com.campusshare.user.exception.EmailAlreadyUsedException;
+import com.campusshare.user.exception.InvalidRequestException;
+import com.campusshare.user.exception.LastAdminException;
 import com.campusshare.user.exception.ResourceNotFoundException;
+import com.campusshare.user.keycloak.KeycloakClient;
 import com.campusshare.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
+/**
+ * Gestion des comptes. Chaque écriture est d'abord validée en base, puis envoyée à
+ * Keycloak : si Keycloak échoue, la transaction locale est annulée.
+ */
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final KeycloakClient keycloakClient;
 
-    // -------------------------------------------------------------------------
-    // Utilitaire interne : résout l'utilisateur connecté depuis le SecurityContext
-    // -------------------------------------------------------------------------
-
-    /**
-     * Retourne l'entité User de l'utilisateur actuellement authentifié.
-     * L'email est lu depuis le principal Spring Security, chargé par CustomUserDetailsService.
-     */
-    public User getCurrentUser() {
-        String email = SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getName();
-
-        return userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("User", -1L));
-    }
-
-    // -------------------------------------------------------------------------
-    // CRUD
-    // -------------------------------------------------------------------------
-
-    /** Retourne la liste de tous les utilisateurs (ADMIN). */
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
+        return userRepository.findAll().stream()
                 .map(UserResponse::from)
                 .toList();
     }
 
-    /** Retourne un utilisateur par son identifiant. */
     @Transactional(readOnly = true)
-    public UserResponse getUserById(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User", id));
-        return UserResponse.from(user);
+    public UserResponse getUserById(UUID id) {
+        return UserResponse.from(findUser(id));
     }
 
     /**
-     * Met à jour les champs d'un utilisateur (ADMIN ou propriétaire du compte).
-     * Seuls les champs non-null dans la requête sont modifiés.
+     * Modifie uniquement les champs présents dans la requête. Celui qui change son propre email
+     * ou mot de passe doit donner le mot de passe actuel : un token volé ne suffit pas.
      */
     @Transactional
-    public UserResponse updateUser(Long id, UpdateUserRequest request) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    public UserResponse updateUser(UUID id, UpdateUserRequest request, UUID callerId) {
+        User user = findUser(id);
+        String newEmail = request.email() == null || request.email().isBlank()
+                ? user.getEmail()
+                : normalizeEmail(request.email());
+        boolean emailChanged = !newEmail.equals(user.getEmail());
+        boolean roleChanged = request.role() != null && request.role() != user.getRole();
 
-        if (request.email() != null && !request.email().isBlank()) {
-            String newEmail = request.email().trim().toLowerCase();
-            if (!newEmail.equals(user.getEmail()) && userRepository.existsByEmail(newEmail)) {
+        if (id.equals(callerId) && (emailChanged || request.password() != null)) {
+            checkCurrentPassword(user, request.currentPassword());
+        }
+        if (roleChanged && request.role() != Role.ADMIN) {
+            checkNotLastAdmin(user);
+        }
+
+        if (emailChanged) {
+            if (userRepository.existsByEmail(newEmail)) {
                 throw new EmailAlreadyUsedException(newEmail);
             }
             user.setEmail(newEmail);
+            user.setVerified(false);
         }
-
-        if (request.password() != null && !request.password().isBlank()) {
-            user.setPasswordHash(passwordEncoder.encode(request.password()));
-        }
-
-        if (request.role() != null) {
+        if (roleChanged) {
             user.setRole(request.role());
         }
-
-        return UserResponse.from(userRepository.save(user));
-    }
-
-    /**
-     * Active ou désactive un compte utilisateur (ADMIN).
-     *
-     * @param id     identifiant de l'utilisateur
-     * @param active true pour activer, false pour désactiver
-     */
-    @Transactional
-    public UserResponse setUserStatus(Long id, boolean active) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User", id));
-        user.setActive(active);
-        return UserResponse.from(userRepository.save(user));
-    }
-
-    /**
-     * Supprime définitivement un compte utilisateur et son profil associé (ADMIN).
-     * La cascade CascadeType.ALL sur User.profile assure la suppression du profil.
-     */
-    @Transactional
-    public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("User", id);
+        if (emailChanged || roleChanged) {
+            user.setIdentityUpdatedAt(Instant.now());
+            userRepository.saveAndFlush(user);
         }
-        userRepository.deleteById(id);
+
+        if (emailChanged) {
+            keycloakClient.updateEmail(id, newEmail);
+            keycloakClient.sendVerificationEmail(id);
+        }
+        if (roleChanged) {
+            keycloakClient.setRole(id, request.role());
+        }
+        if (request.password() != null) {
+            keycloakClient.resetPassword(id, request.password());
+            keycloakClient.logout(id);
+        }
+        return UserResponse.from(user);
     }
 
-    /**
-     * Retourne les informations du compte connecté.
-     */
-    @Transactional(readOnly = true)
-    public UserResponse getMe() {
-        return UserResponse.from(getCurrentUser());
+    @Transactional
+    public UserResponse setUserStatus(UUID id, boolean active) {
+        User user = findUser(id);
+        if (!active) {
+            checkNotLastAdmin(user);
+        }
+        user.setActive(active);
+        userRepository.saveAndFlush(user);
+
+        keycloakClient.setEnabled(id, active);
+        if (!active) {
+            keycloakClient.logout(id);
+        }
+        return UserResponse.from(user);
+    }
+
+    /** Supprime le compte et son profil, en base et dans Keycloak. */
+    @Transactional
+    public void deleteUser(UUID id) {
+        User user = findUser(id);
+        checkNotLastAdmin(user);
+        userRepository.delete(user);
+        userRepository.flush();
+        keycloakClient.deleteUser(id);
+    }
+
+    private void checkCurrentPassword(User user, String currentPassword) {
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new InvalidRequestException("Le mot de passe actuel est obligatoire");
+        }
+        if (!keycloakClient.isPasswordValid(user.getEmail(), currentPassword)) {
+            throw new InvalidRequestException("Mot de passe actuel incorrect");
+        }
+    }
+
+    private void checkNotLastAdmin(User user) {
+        if (user.getRole() != Role.ADMIN || !user.isActive()) {
+            return;
+        }
+        boolean otherAdmin = userRepository.findByRoleAndActiveTrueOrderById(Role.ADMIN).stream()
+                .anyMatch(admin -> !admin.getId().equals(user.getId()));
+        if (!otherAdmin) {
+            throw new LastAdminException();
+        }
+    }
+
+    User findUser(UUID id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", id));
+    }
+
+    static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }
