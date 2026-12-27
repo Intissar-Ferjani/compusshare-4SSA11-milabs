@@ -181,7 +181,7 @@ Les deux routes d'email répondent toujours 202, que le compte existe ou non, et
 
 - credit-payment et notification doivent écouter `user.events`.
 - moderation doit publier `UserSuspended` avec l'UUID du compte ; elle utilise encore des `Long`.
-- exchange et notification doivent créer leur client Feign.
+- notification doit créer son client Feign (celui d'exchange utilise déjà le compte `campusshare-internal`).
 - L'email de vérification reste envoyé par Keycloak : notification ne doit pas en envoyer un second.
 
 **Limite :** si RabbitMQ est arrêté au moment d'une inscription ou d'une vérification, l'événement est perdu et seulement écrit dans les logs.

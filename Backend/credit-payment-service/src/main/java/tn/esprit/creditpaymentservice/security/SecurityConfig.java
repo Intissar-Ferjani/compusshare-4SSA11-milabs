@@ -55,8 +55,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         // Appelé par Stripe, sans token : PaymentService contrôle la signature
                         .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
-                        // Peut bloquer les crédits de n'importe quel utilisateur
-                        .requestMatchers(HttpMethod.POST, "/api/wallets/holds/**").hasRole("ADMIN")
+                        // Peut bloquer les crédits de n'importe quel utilisateur : ADMIN ou exchange-service
+                        .requestMatchers(HttpMethod.POST, "/api/wallets/holds/**").hasAnyRole("ADMIN", "SERVICE")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::authenticate))

@@ -6,6 +6,7 @@ import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -89,6 +90,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({RetryableException.class, FeignException.class})
     public ResponseEntity<ErrorResponse> feignUnavailable(FeignException ex) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Remote service unavailable: " + ex.getMessage());
+    }
+
+    /** Keycloak est arrêté ou refuse le compte du service. */
+    @ExceptionHandler(OAuth2AuthorizationException.class)
+    public ResponseEntity<ErrorResponse> serviceTokenUnavailable(OAuth2AuthorizationException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service token unavailable: " + ex.getError().getErrorCode());
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message) {

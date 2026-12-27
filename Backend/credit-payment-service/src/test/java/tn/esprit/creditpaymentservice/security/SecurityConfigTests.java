@@ -76,6 +76,11 @@ class SecurityConfigTests {
                 .andExpect(content().string("user=" + userId));
     }
 
+    @Test
+    void unAutreServicePeutBloquerDesCredits() throws Exception {
+        call("POST", "/api/wallets/holds", token(UUID.randomUUID().toString(), "SERVICE"), 200);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "GET, /v3/api-docs, 200, 200, 200", "GET, /actuator/health, 200, 200, 200",

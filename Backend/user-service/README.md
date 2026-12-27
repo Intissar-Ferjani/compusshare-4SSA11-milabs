@@ -37,7 +37,7 @@ Message attendu pour `UserSuspended` : `eventType`, `userId` (UUID), `reason`, `
 
 ## Appels depuis un autre microservice (Feign)
 
-`GET /api/users/{id}` renvoie nom, email et statut. L'appelant demande d'abord un token à Keycloak : `grant_type=client_credentials`, `client_id=campusshare-internal`, secret `INTERNAL_CLIENT_SECRET` du `.env`. Ce token (rôle `SERVICE`) permet de lire un compte, pas de le modifier.
+`GET /api/users/{id}` renvoie nom, email et statut. L'appelant demande d'abord un token à Keycloak : `grant_type=client_credentials`, `client_id=campusshare-internal`, secret `INTERNAL_CLIENT_SECRET` du `.env`. Ce token (rôle `SERVICE`) permet de lire un compte, pas de le modifier. `exchange-service` l'utilise déjà (`FeignAuthInterceptor`) et lit ce même `.env` ; `credit-payment` accepte aussi ce rôle pour bloquer des crédits.
 
 ## Tester
 
