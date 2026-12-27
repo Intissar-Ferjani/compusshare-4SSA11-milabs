@@ -1,5 +1,6 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.Review;
 import org.example.campusshare.service.ReviewService;
@@ -16,7 +17,7 @@ public class ReviewController {
     private final ReviewService reviewService;
 
     @PostMapping
-    public ResponseEntity<Review> ajouterReview(@RequestBody Review review) {
+    public ResponseEntity<Review> ajouterReview(@Valid @RequestBody Review review) {
         Review created = reviewService.ajouterReview(review);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -37,15 +38,8 @@ public class ReviewController {
     @PutMapping("/{id}")
     public ResponseEntity<Review> modifierReview(@PathVariable Long id, @RequestBody Review review) {
         return reviewService.trouverReview(id)
-                .map(avisExistant -> {
-                    avisExistant.setExchangeId(review.getExchangeId());
-                    avisExistant.setAuthorId(review.getAuthorId());
-                    avisExistant.setTargetId(review.getTargetId());
-                    avisExistant.setRating(review.getRating());
-                    avisExistant.setComment(review.getComment());
-                    Review avisModifie = reviewService.ajouterReview(avisExistant);
-                    return ResponseEntity.ok(avisModifie);
-                })
+                .map(avisExistant -> ResponseEntity.ok(
+                        reviewService.modifierReview(id, avisExistant, review)))
                 .orElse(ResponseEntity.notFound().build());
     }
 

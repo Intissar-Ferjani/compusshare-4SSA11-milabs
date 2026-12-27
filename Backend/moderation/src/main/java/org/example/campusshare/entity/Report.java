@@ -1,6 +1,8 @@
 package org.example.campusshare.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,15 +20,19 @@ public class Report {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
+    @NotNull(message = "reporterId est obligatoire.")
     @Column(nullable = false)
     private Long reporterId;
     
+    @NotBlank(message = "targetType est obligatoire.")
     @Column(nullable = false)
     private String targetType;
     
+    @NotNull(message = "targetId est obligatoire.")
     @Column(nullable = false)
     private Long targetId;
     
+    @NotBlank(message = "reason est obligatoire.")
     @Column(nullable = false, length = 1000)
     private String reason;
     

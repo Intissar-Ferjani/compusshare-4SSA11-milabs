@@ -5,6 +5,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,10 +15,13 @@ import java.util.List;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI customOpenAPI() {
+    public OpenAPI customOpenAPI(
+            @Value("${campusshare.openapi.server-url:http://localhost:5000}") String serverUrl) {
         return new OpenAPI()
                 .servers(List.of(
-                        new Server().url("http://localhost:5000").description("API Gateway")
+                        new Server().url(serverUrl).description(
+                                "/".equals(serverUrl) ? "Current Server" : "API Gateway"
+                        )
                 ))
                 // Bouton "Authorize" de Swagger : token obtenu via POST /api/auth/login
                 .components(new Components().addSecuritySchemes("bearerAuth",

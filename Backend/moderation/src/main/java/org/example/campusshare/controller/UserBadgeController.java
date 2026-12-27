@@ -1,5 +1,6 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.UserBadge;
 import org.example.campusshare.service.UserBadgeService;
@@ -16,7 +17,7 @@ public class UserBadgeController {
     private final UserBadgeService userBadgeService;
     
     @PostMapping
-    public ResponseEntity<UserBadge> createUserBadge(@RequestBody UserBadge userBadge) {
+    public ResponseEntity<UserBadge> createUserBadge(@Valid @RequestBody UserBadge userBadge) {
         UserBadge created = userBadgeService.createUserBadge(userBadge);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -32,6 +33,16 @@ public class UserBadgeController {
         return userBadgeService.getUserBadgeById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<UserBadge>> getUserBadgesByUserId(@PathVariable Long userId) {
+        return ResponseEntity.ok(userBadgeService.getUserBadgesByUserId(userId));
+    }
+
+    @GetMapping("/badge/{badgeId}")
+    public ResponseEntity<List<UserBadge>> getUserBadgesByBadgeId(@PathVariable Long badgeId) {
+        return ResponseEntity.ok(userBadgeService.getUserBadgesByBadgeId(badgeId));
     }
     
     @PutMapping("/{id}")

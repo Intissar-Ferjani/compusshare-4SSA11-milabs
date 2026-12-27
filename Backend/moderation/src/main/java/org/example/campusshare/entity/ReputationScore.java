@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 public class ReputationScore {
     
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long userId;
     
     @Column(nullable = false)

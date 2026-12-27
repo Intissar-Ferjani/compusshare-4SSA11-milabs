@@ -1,7 +1,9 @@
 package org.example.campusshare.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.campusshare.entity.Report;
+import org.example.campusshare.enums.ReportStatus;
 import org.example.campusshare.service.ReportService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +18,7 @@ public class ReportController {
     private final ReportService reportService;
     
     @PostMapping
-    public ResponseEntity<Report> createReport(@RequestBody Report report) {
+    public ResponseEntity<Report> createReport(@Valid @RequestBody Report report) {
         Report created = reportService.createReport(report);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -32,6 +34,21 @@ public class ReportController {
         return reportService.getReportById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<Report>> getReportsByStatus(@PathVariable ReportStatus status) {
+        return ResponseEntity.ok(reportService.getReportsByStatus(status));
+    }
+
+    @GetMapping("/reporter/{reporterId}")
+    public ResponseEntity<List<Report>> getReportsByReporterId(@PathVariable Long reporterId) {
+        return ResponseEntity.ok(reportService.getReportsByReporterId(reporterId));
+    }
+
+    @GetMapping("/target/{targetId}")
+    public ResponseEntity<List<Report>> getReportsByTargetId(@PathVariable Long targetId) {
+        return ResponseEntity.ok(reportService.getReportsByTargetId(targetId));
     }
     
     @PutMapping("/{id}")

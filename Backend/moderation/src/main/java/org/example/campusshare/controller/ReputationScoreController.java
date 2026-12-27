@@ -1,6 +1,7 @@
 package org.example.campusshare.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.example.campusshare.dto.UserReputationDetailsDto;
 import org.example.campusshare.entity.ReputationScore;
 import org.example.campusshare.service.ReputationScoreService;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,11 @@ public class ReputationScoreController {
         return reputationScoreService.getReputationScoreByUserId(userId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{userId}/details")
+    public ResponseEntity<UserReputationDetailsDto> getReputationDetailsByUserId(@PathVariable Long userId) {
+        return ResponseEntity.ok(reputationScoreService.getUserReputationDetails(userId));
     }
     
     @PutMapping("/{userId}")

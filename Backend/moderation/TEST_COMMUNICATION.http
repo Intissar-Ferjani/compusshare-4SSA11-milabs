@@ -1,0 +1,151 @@
+### ========================================
+### TESTS DE COMMUNICATION SYNCHRONE ET ASYNCHRONE
+### Service Moderation - CampusShare
+### ========================================
+
+### Variables
+@gatewayUrl = http://localhost:5000
+@moderationUrl = http://localhost:8088
+@userServiceUrl = http://localhost:8081
+@notificationUrl = http://localhost:8089
+
+### ========================================
+### 1. CRÉER / CONNECTER UN UTILISATEUR (User Service : 8081)
+### ========================================
+
+### 1.1 Créer l'utilisateur 1 (ou admin)
+POST {{userServiceUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user1@campusshare.tn",
+  "password": "password123",
+  "firstName": "User",
+  "lastName": "One",
+  "university": "ESPRIT",
+  "field": "Informatique",
+  "level": "4A"
+}
+
+### 1.2 Créer l'utilisateur 2
+POST {{userServiceUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user2@campusshare.tn",
+  "password": "password123",
+  "firstName": "User",
+  "lastName": "Two",
+  "university": "ESPRIT",
+  "field": "Informatique",
+  "level": "4A"
+}
+
+### 1.3 Se connecter pour obtenir un JWT
+POST {{userServiceUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user1@campusshare.tn",
+  "password": "password123"
+}
+
+### ========================================
+### 2. TESTS VIA API GATEWAY (Port 5000) OU DIRECT (Port 8088)
+### ========================================
+
+### 2.1 Créer un Badge (seuil = 1 avis)
+POST {{gatewayUrl}}/api/badges
+Content-Type: application/json
+
+{
+  "name": "Premier Avis",
+  "description": "Badge obtenu dès le 1er avis reçu",
+  "threshold": 1
+}
+
+### 2.2 Créer un Avis (Review) -> vérifie user-service (Sync), attribue Badge, publie BadgeAwarded (Async)
+POST {{gatewayUrl}}/api/reviews
+Content-Type: application/json
+
+{
+  "exchangeId": 1,
+  "authorId": 1,
+  "targetId": 2,
+  "rating": 5,
+  "comment": "Excellent échange !"
+}
+
+### 2.3 Créer un Signalement (Report) -> vérifie user-service (Sync), publie ReportSubmitted (Async)
+POST {{gatewayUrl}}/api/reports
+Content-Type: application/json
+
+{
+  "reporterId": 1,
+  "targetType": "USER",
+  "targetId": 2,
+  "reason": "Comportement inapproprié - test sync/async"
+}
+
+### 2.4 Vérifier les règles de modération avant décision
+GET {{gatewayUrl}}/api/moderation-actions/rules-check?reportId=1&decision=SUSPEND_USER
+Accept: application/json
+
+### 2.5 Suspendre l'utilisateur (SUSPEND_USER) -> publie UserSuspended (Async -> user-service + notification-service)
+POST {{gatewayUrl}}/api/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 1,
+  "adminId": 1,
+  "decision": "SUSPEND_USER",
+  "note": "Suspension après signalement validé"
+}
+
+### 2.6 Créer un 2ème signalement pour tester la réactivation
+POST {{gatewayUrl}}/api/reports
+Content-Type: application/json
+
+{
+  "reporterId": 1,
+  "targetType": "USER",
+  "targetId": 2,
+  "reason": "Demande de réactivation du compte"
+}
+
+### 2.7 Réactiver l'utilisateur (REACTIVATE_USER) -> appel synchrone user-service active=true
+POST {{gatewayUrl}}/api/moderation-actions
+Content-Type: application/json
+
+{
+  "reportId": 2,
+  "adminId": 1,
+  "decision": "REACTIVATE_USER",
+  "note": "Compte réactivé après vérification"
+}
+
+### ========================================
+### 3. VÉRIFICATIONS DES RÉSULTATS
+### ========================================
+
+### 3.1 Vérifier les notifications reçues par l'admin (userId=1 -> REPORT_SUBMITTED)
+GET {{notificationUrl}}/api/notifications/me
+X-User-Id: 1
+Accept: application/json
+
+### 3.2 Vérifier les notifications reçues par l'utilisateur 2 (BADGE_AWARDED, USER_SUSPENDED)
+GET {{notificationUrl}}/api/notifications/me
+X-User-Id: 2
+Accept: application/json
+
+### 3.3 Vérifier le statut actif/suspendu de l'utilisateur 2 (user-service)
+GET {{userServiceUrl}}/api/users/2
+Accept: application/json
+
+### 3.4 Vérifier les détails de réputation agrégés (Moderation + User Service)
+GET {{gatewayUrl}}/api/reputation-scores/2/details
+Accept: application/json
+
+### 3.5 Vérifier les échanges confirmés reçus via RabbitMQ (ExchangeConfirmed)
+GET {{gatewayUrl}}/api/confirmed-exchanges
+Accept: application/json
