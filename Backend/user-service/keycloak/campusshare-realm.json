@@ -1,0 +1,140 @@
+{
+  "realm": "campusshare",
+  "displayName": "CampusShare",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(8)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@campusshare.tn",
+    "fromDisplayName": "CampusShare"
+  },
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Utilisateur CampusShare" },
+      { "name": "ADMIN", "description": "Administrateur CampusShare" },
+      { "name": "SERVICE", "description": "Appels entre microservices" },
+      {
+        "name": "default-roles-campusshare",
+        "composite": true,
+        "composites": { "realm": ["USER"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-campusshare" },
+  "clients": [
+    {
+      "clientId": "user-service",
+      "name": "CampusShare user-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-user-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "user-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "campusshare-internal",
+      "name": "CampusShare appels entre services",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${INTERNAL_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-user-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "user-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "campusshare-frontend",
+      "name": "CampusShare frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "audience-user-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "user-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-user-service",
+      "enabled": true,
+      "serviceAccountClientId": "user-service",
+      "clientRoles": { "realm-management": ["manage-users", "view-users"] }
+    },
+    {
+      "username": "service-account-campusshare-internal",
+      "enabled": true,
+      "serviceAccountClientId": "campusshare-internal",
+      "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "${APP_ADMIN_EMAIL}",
+      "email": "${APP_ADMIN_EMAIL}",
+      "firstName": "Admin",
+      "lastName": "CampusShare",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "${APP_ADMIN_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-campusshare", "ADMIN"]
+    }
+  ]
+}

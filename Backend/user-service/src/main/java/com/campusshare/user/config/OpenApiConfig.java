@@ -1,5 +1,4 @@
-
-package com.campusshare.user;
+package com.campusshare.user.config;
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
@@ -18,7 +17,7 @@ import java.util.List;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Token JWT obtenu via POST /api/auth/login"
+        description = "Token Keycloak obtenu via POST /api/auth/login"
 )
 public class OpenApiConfig {
 

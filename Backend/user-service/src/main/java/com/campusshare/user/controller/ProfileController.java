@@ -8,11 +8,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/profiles")
@@ -23,74 +25,43 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
-    // -------------------------------------------------------------------------
-    // GET /api/profiles/me  — utilisateur connecté
-    // -------------------------------------------------------------------------
-
     @GetMapping("/me")
     @Operation(summary = "Consulter son propre profil")
-    public ResponseEntity<ProfileResponse> getMyProfile() {
-        return ResponseEntity.ok(profileService.getMyProfile());
+    public ProfileResponse getMyProfile(Authentication authentication) {
+        return profileService.getProfile(UUID.fromString(authentication.getName()));
     }
-
-    // -------------------------------------------------------------------------
-    // PUT /api/profiles/me  — utilisateur connecté
-    // -------------------------------------------------------------------------
 
     @PutMapping("/me")
-    @Operation(summary = "Mettre à jour son propre profil")
-    public ResponseEntity<ProfileResponse> updateMyProfile(
-            @Valid @RequestBody ProfileRequest request) {
-
-        return ResponseEntity.ok(profileService.updateMyProfile(request));
+    @Operation(summary = "Créer ou mettre à jour son propre profil")
+    public ProfileResponse saveMyProfile(Authentication authentication, @Valid @RequestBody ProfileRequest request) {
+        return profileService.saveProfile(UUID.fromString(authentication.getName()), request);
     }
-
-    // -------------------------------------------------------------------------
-    // GET /api/profiles  — ADMIN
-    // -------------------------------------------------------------------------
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister tous les profils (ADMIN)")
-    public ResponseEntity<List<ProfileResponse>> getAllProfiles() {
-        return ResponseEntity.ok(profileService.getAllProfiles());
+    public List<ProfileResponse> getAllProfiles() {
+        return profileService.getAllProfiles();
     }
-
-    // -------------------------------------------------------------------------
-    // GET /api/profiles/{userId}  — utilisateur authentifié
-    // -------------------------------------------------------------------------
 
     @GetMapping("/{userId}")
-    @Operation(summary = "Consulter le profil d'un utilisateur par son userId")
-    public ResponseEntity<ProfileResponse> getProfileByUserId(
-            @PathVariable Long userId) {
-
-        return ResponseEntity.ok(profileService.getProfileByUserId(userId));
+    @Operation(summary = "Consulter le profil d'un utilisateur")
+    public ProfileResponse getProfile(@PathVariable UUID userId) {
+        return profileService.getProfile(userId);
     }
-
-    // -------------------------------------------------------------------------
-    // PUT /api/profiles/{userId}  — ADMIN
-    // -------------------------------------------------------------------------
 
     @PutMapping("/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Modifier le profil d'un utilisateur (ADMIN)")
-    public ResponseEntity<ProfileResponse> updateProfileByUserId(
-            @PathVariable Long userId,
-            @Valid @RequestBody ProfileRequest request) {
-
-        return ResponseEntity.ok(profileService.updateProfileByUserId(userId, request));
+    @Operation(summary = "Créer ou modifier le profil d'un utilisateur (ADMIN)")
+    public ProfileResponse saveProfile(@PathVariable UUID userId, @Valid @RequestBody ProfileRequest request) {
+        return profileService.saveProfile(userId, request);
     }
-
-    // -------------------------------------------------------------------------
-    // DELETE /api/profiles/{userId}  — ADMIN
-    // -------------------------------------------------------------------------
 
     @DeleteMapping("/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer le profil d'un utilisateur (ADMIN)")
-    public ResponseEntity<Void> deleteProfileByUserId(@PathVariable Long userId) {
-        profileService.deleteProfileByUserId(userId);
-        return ResponseEntity.noContent().build();
+    public void deleteProfile(@PathVariable UUID userId) {
+        profileService.deleteProfile(userId);
     }
 }

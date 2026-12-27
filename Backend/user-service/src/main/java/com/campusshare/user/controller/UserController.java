@@ -8,11 +8,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
@@ -23,73 +25,46 @@ public class UserController {
 
     private final UserService userService;
 
-    // -------------------------------------------------------------------------
-    // GET /api/users/me  — utilisateur connecté
-    // -------------------------------------------------------------------------
-
     @GetMapping("/me")
     @Operation(summary = "Consulter son propre compte")
-    public ResponseEntity<UserResponse> getMe() {
-        return ResponseEntity.ok(userService.getMe());
+    public UserResponse getMe(Authentication authentication) {
+        return userService.getUserById(UUID.fromString(authentication.getName()));
     }
-
-    // -------------------------------------------------------------------------
-    // GET /api/users  — ADMIN
-    // -------------------------------------------------------------------------
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister tous les utilisateurs (ADMIN)")
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    public List<UserResponse> getAllUsers() {
+        return userService.getAllUsers();
     }
-
-    // -------------------------------------------------------------------------
-    // GET /api/users/{id}  — ADMIN ou propriétaire
-    // -------------------------------------------------------------------------
 
     @GetMapping("/{id}")
-    @Operation(summary = "Consulter un utilisateur par son identifiant")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getUserById(id));
+    @PreAuthorize("hasAnyRole('ADMIN', 'SERVICE') or #id.toString() == authentication.name")
+    @Operation(summary = "Consulter un compte (ADMIN, propriétaire ou autre microservice)")
+    public UserResponse getUserById(@PathVariable UUID id) {
+        return userService.getUserById(id);
     }
-
-    // -------------------------------------------------------------------------
-    // PUT /api/users/{id}  — ADMIN ou propriétaire
-    // -------------------------------------------------------------------------
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifier un utilisateur (email, mot de passe, rôle)")
-    public ResponseEntity<UserResponse> updateUser(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateUserRequest request) {
-
-        return ResponseEntity.ok(userService.updateUser(id, request));
+    @PreAuthorize("hasRole('ADMIN') or (#id.toString() == authentication.name and #request.role() == null)")
+    @Operation(summary = "Modifier un compte (ADMIN ou propriétaire avec son mot de passe actuel ; rôle réservé à l'ADMIN)")
+    public UserResponse updateUser(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
+                                   Authentication authentication) {
+        return userService.updateUser(id, request, UUID.fromString(authentication.getName()));
     }
-
-    // -------------------------------------------------------------------------
-    // PATCH /api/users/{id}/status  — ADMIN
-    // -------------------------------------------------------------------------
 
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Activer ou désactiver un compte (ADMIN)")
-    public ResponseEntity<UserResponse> setUserStatus(
-            @PathVariable Long id,
-            @RequestParam boolean active) {
-
-        return ResponseEntity.ok(userService.setUserStatus(id, active));
+    public UserResponse setUserStatus(@PathVariable UUID id, @RequestParam boolean active) {
+        return userService.setUserStatus(id, active);
     }
-
-    // -------------------------------------------------------------------------
-    // DELETE /api/users/{id}  — ADMIN
-    // -------------------------------------------------------------------------
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Supprimer définitivement un utilisateur (ADMIN)")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Supprimer définitivement un compte (ADMIN)")
+    public void deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);
-        return ResponseEntity.noContent().build();
     }
 }
