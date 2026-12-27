@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.notificationservice.client.UserClient;
 import tn.esprit.notificationservice.dto.CreateNotificationRequest;
 import tn.esprit.notificationservice.entity.Notification;
 import tn.esprit.notificationservice.enums.NotificationStatus;
@@ -14,7 +15,16 @@ import tn.esprit.notificationservice.repository.NotificationRepository;
 @Service
 public class NotificationService {
     private final NotificationRepository repository;
-    public NotificationService(NotificationRepository repository) { this.repository = repository; }
+    private final UserClient userClient;
+
+    public NotificationService(NotificationRepository repository, UserClient userClient) {
+        this.repository = repository;
+        this.userClient = userClient;
+    }
+
+    public String resolveRecipientEmail(String userId) {
+        return userClient.getUserById(userId).email();
+    }
 
     public Notification create(CreateNotificationRequest request) {
         // Endpoint REST technique ajouté pour permettre aux autres services de créer une notification sans RabbitMQ.
