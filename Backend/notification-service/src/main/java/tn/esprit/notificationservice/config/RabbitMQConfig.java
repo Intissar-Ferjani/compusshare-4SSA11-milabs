@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
  * (User/Auth, Loan, Credits & Payment, Reputation & Moderation).
  * Exchange events remain isolated in ExchangeRabbitConfig.
  */
+
 @Configuration
 public class RabbitMQConfig {
 
@@ -23,7 +24,10 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(USER_REGISTERED_QUEUE).build();
     }
 
+    public static final String LOAN_QUEUE = "LOANQueue";
     @Bean
+    public Queue exchangeQueue() {
+        return new Queue(LOAN_QUEUE, true);
     public Queue notificationLoanEventsQueue() {
         return QueueBuilder.durable(LOAN_EVENTS_QUEUE).build();
     }
@@ -32,6 +36,7 @@ public class RabbitMQConfig {
     public Queue notificationPaymentEventsQueue() {
         return QueueBuilder.durable(PAYMENT_EVENTS_QUEUE).build();
     }
+}
 
     @Bean
     public Queue notificationModerationEventsQueue() {

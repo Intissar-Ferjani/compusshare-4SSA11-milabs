@@ -24,6 +24,7 @@ import tn.esprit.exchangeservice.producer.ExchangeProducer;
 import tn.esprit.exchangeservice.repository.ConfirmationRepository;
 import tn.esprit.exchangeservice.repository.ConversationRepository;
 import tn.esprit.exchangeservice.repository.ExchangeRequestRepository;
+import tn.esprit.exchangeservice.producer.ExchangeProducer;
 
 import java.util.List;
 import java.util.UUID;
@@ -41,7 +42,11 @@ public class ExchangeService {
     private final CatalogueClient catalogueClient;
     private final CreditClient creditClient;
     private final UserClient userClient;
+    private final ExchangeProducer exchangeProducer;
 
+
+    // TODO (integration phase): before saving, call Catalogue (GET /api/listings/{id})
+    // and Credits (POST /api/wallets/holds) with OpenFeign, then publish ExchangeRequested.
     public ExchangeResponse create(ExchangeCreateRequest dto, UUID requesterId) {
         if (requesterId.equals(dto.providerId())) {
             throw new BadRequestException("Requester and provider must be different users");
@@ -55,9 +60,21 @@ public class ExchangeService {
             throw new IllegalStateException("Listing is not available (status: " + listing.status() + ")");
         }
 
+
+        // 3. Sauvegarde en MySQL
         ExchangeRequest saved = exchangeRepository.save(mapper.toEntity(dto, requesterId));
         conversationRepository.save(new Conversation(saved.getId()));
         Confirmation confirmation = confirmationRepository.save(new Confirmation(saved.getId()));
+
+        // 4. Construction d'un message simple
+        String message = "Nouvelle demande d'échange (" + saved.getType() + ") pour l'offre "
+                + saved.getListingId() + " : exchangeId=" + saved.getId()
+                + ", requesterId=" + saved.getRequesterId()
+                + ", providerId=" + saved.getProviderId();
+
+        // 5. Publication asynchrone dans RabbitMQ
+        exchangeProducer.envoyerNotification(message);
+
 
         if (saved.getCreditAmount() > 0) {
             creditClient.createHold(new HoldCreateRequest(saved.getId(), requesterId, saved.getCreditAmount()));
@@ -105,6 +122,7 @@ public class ExchangeService {
     }
 
     /** Provider accepts: PENDING -> ACCEPTED. */
+    // TODO: publish ExchangeAccepted
     public ExchangeResponse accept(UUID id, UUID userId) {
         ExchangeRequest exchange = findParticipantExchange(id, userId);
         if (!exchange.getProviderId().equals(userId)) {
@@ -116,6 +134,7 @@ public class ExchangeService {
     }
 
     /** Each party confirms; when both did, the exchange becomes DONE. */
+    // TODO: publish ExchangeConfirmed when the exchange becomes DONE
     public ExchangeResponse confirm(UUID id, UUID userId) {
         ExchangeRequest exchange = findParticipantExchange(id, userId);
         if (exchange.getStatus() != ExchangeStatus.ACCEPTED) {
@@ -131,6 +150,7 @@ public class ExchangeService {
         return mapper.toResponse(exchange, confirmation);
     }
 
+    // TODO: publish ExchangeCancelled so Credits releases the held credits
     public ExchangeResponse cancel(UUID id, UUID userId) {
         ExchangeRequest exchange = findParticipantExchange(id, userId);
         exchange.cancel();
