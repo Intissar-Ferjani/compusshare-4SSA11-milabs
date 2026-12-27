@@ -1,0 +1,42 @@
+x-spring-env: &spring-env
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  EUREKA_INSTANCE_IPADDRESS: 127.0.0.1
+  SPRING_RABBITMQ_HOST: rabbitmq
+  JAVA_TOOL_OPTIONS: "-Xmx256m"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+
+  catalogue:
+    build: { context: ., args: { MODULE: catalogue } }
+    image: ${DOCKER_USER:-campusshare}/catalogue-service:v1.0
+    container_name: catalogue1
+    ports:
+      - "8086:8086"
+    depends_on: [rabbitmq]
+    restart: on-failure
+    environment:
+      <<: *spring-env
+      SPRING_DATA_MONGODB_URI: ${MONGODB_URI_CATALOGUE}
+
+  notification:
+    build: { context: ., args: { MODULE: notification-service } }
+    image: ${DOCKER_USER:-campusshare}/notification-service:v1.0
+    container_name: notification1
+    ports:
+      - "8089:8089"
+    depends_on: [rabbitmq]
+    restart: on-failure
+    volumes:
+      - notification-data:/data
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:sqlite:/data/notification_db.sqlite
+
+volumes:
+  notification-data:
