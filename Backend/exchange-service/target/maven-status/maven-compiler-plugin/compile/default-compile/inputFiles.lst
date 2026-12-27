@@ -42,6 +42,8 @@ D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\j
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\repository\ConversationRepository.java
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\repository\ExchangeRequestRepository.java
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\repository\MessageRepository.java
+D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\security\SecurityConfig.java
+D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\security\UserIdHeaderFilter.java
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\service\AvailabilityService.java
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\service\ExchangeService.java
 D:\Users\Siam Info\compusshare-4SSA11-milabs\Backend\exchange-service\src\main\java\tn\esprit\exchangeservice\service\MessageService.java

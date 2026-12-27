@@ -25,8 +25,10 @@ tn\esprit\exchangeservice\repository\AvailabilityRepository.class
 tn\esprit\exchangeservice\repository\ConversationRepository.class
 tn\esprit\exchangeservice\controller\MessageController.class
 tn\esprit\exchangeservice\service\AvailabilityService.class
+tn\esprit\exchangeservice\security\UserIdHeaderFilter.class
 tn\esprit\exchangeservice\entity\ExchangeRequest$ExchangeRequestBuilder.class
 tn\esprit\exchangeservice\exception\ForbiddenException.class
+tn\esprit\exchangeservice\security\UserIdHeaderFilter$RequestWithUserId.class
 tn\esprit\exchangeservice\repository\ConfirmationRepository.class
 tn\esprit\exchangeservice\entity\Message.class
 tn\esprit\exchangeservice\exception\BadRequestException.class
@@ -37,6 +39,7 @@ tn\esprit\exchangeservice\mapper\MessageMapper.class
 tn\esprit\exchangeservice\service\MessageService.class
 tn\esprit\exchangeservice\event\ExchangeEvent.class
 tn\esprit\exchangeservice\client\dto\HoldCreateRequest.class
+tn\esprit\exchangeservice\security\SecurityConfig.class
 tn\esprit\exchangeservice\exception\ResourceNotFoundException.class
 tn\esprit\exchangeservice\config\ExchangeRabbitConfig.class
 tn\esprit\exchangeservice\repository\ExchangeRequestRepository.class

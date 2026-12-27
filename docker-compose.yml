@@ -28,6 +28,8 @@ services:
         condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    env_file:
+      - ./Backend/user-service/.env
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://exchange-mysql:3306/exchange_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
@@ -41,6 +43,15 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      # Keycloak runs on host port 8180; keep issuer as localhost to match issued JWTs,
+      # while fetching JWKs and internal client tokens via host.docker.internal.
+      KEYCLOAK_URL: http://host.docker.internal:8180
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://host.docker.internal:8180/realms/campusshare/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://host.docker.internal:8180/realms/campusshare/protocol/openid-connect/token
+      # USER-SERVICE registers in Eureka as localhost:8083 (for host Gateway),
+      # so override the Feign URL inside Docker to reach it via host.docker.internal.
+      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://host.docker.internal:8083"}}}}}}}'
 
   notification-service:
     build: ./Backend/notification-service
@@ -62,6 +73,7 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://host.docker.internal:8083"}}}}}}}'
 
 volumes:
   exchange_mysql_data:
