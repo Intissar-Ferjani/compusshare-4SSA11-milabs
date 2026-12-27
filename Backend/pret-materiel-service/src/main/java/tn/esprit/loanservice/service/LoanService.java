@@ -5,9 +5,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tn.esprit.loanservice.dto.ConditionReportDetailsRequest;
 import tn.esprit.loanservice.dto.ConditionReportRequest;
 import tn.esprit.loanservice.dto.CreateLoanRequest;
+import tn.esprit.loanservice.dto.LoanDetailsResponse;
 import tn.esprit.loanservice.dto.LoanResponse;
 import tn.esprit.loanservice.entity.*;
 import tn.esprit.loanservice.exception.BadRequestException;
@@ -31,11 +33,14 @@ public class LoanService {
     private final ConditionReportRepository reports;
     private final LoanMapper mapper;
     private final LoanProducer loanProducer;
+    private final RemoteDataService remoteData;
+    private final TransactionTemplate transaction;
     private final int defaultDurationDays;
     private final int reminderDaysBeforeDue;
 
     public LoanService(LoanRepository loans, ReminderRepository reminders, ConditionReportRepository reports,
                        LoanMapper mapper, LoanProducer loanProducer,
+                       RemoteDataService remoteData, TransactionTemplate transaction,
                        @Value("${campusshare.loan.default-duration-days}") int defaultDurationDays,
                        @Value("${campusshare.loan.reminder-days-before-due}") int reminderDaysBeforeDue) {
         this.loans = loans;
@@ -43,11 +48,13 @@ public class LoanService {
         this.reports = reports;
         this.mapper = mapper;
         this.loanProducer = loanProducer;
+        this.remoteData = remoteData;
+        this.transaction = transaction;
         this.defaultDurationDays = defaultDurationDays;
         this.reminderDaysBeforeDue = reminderDaysBeforeDue;
     }
 
-    @Transactional
+    /** Les appels distants sont faits avant la transaction, pour ne pas bloquer une connexion MySQL. */
     public LoanResponse create(CreateLoanRequest dto, UUID requesterId) {
         if (dto.borrowerId().equals(dto.lenderId())) {
             throw new BadRequestException("L'emprunteur et le prêteur doivent être deux utilisateurs différents.");
@@ -62,7 +69,11 @@ public class LoanService {
         if (!due.isAfter(LocalDate.now())) {
             throw new BadRequestException("La date de retour doit être postérieure à aujourd'hui.");
         }
+        remoteData.checkLoanAllowed(dto.listingId(), dto.borrowerId(), dto.lenderId());
+        return transaction.execute(status -> save(dto, due));
+    }
 
+    private LoanResponse save(CreateLoanRequest dto, LocalDate due) {
         Loan loan = mapper.toEntity(dto, due);
         loan.addReminder(new Reminder(due.minusDays(reminderDaysBeforeDue).atTime(LocalTime.of(9, 0))));
         Loan saved = loans.save(loan);
@@ -83,6 +94,13 @@ public class LoanService {
                 .orElseThrow(() -> new ResourceNotFoundException("Prêt introuvable : " + id));
         checkParticipant(l, userId);
         return l;
+    }
+
+    /** Prêt enrichi : 1 appel à catalogue et 2 appels à user-service. */
+    public LoanDetailsResponse getDetails(UUID id, UUID userId) {
+        Loan l = getForParticipant(id, userId);
+        return new LoanDetailsResponse(mapper.toResponse(l), remoteData.findListing(l.getListingId()),
+                remoteData.findUser(l.getBorrowerId()), remoteData.findUser(l.getLenderId()));
     }
 
     @Transactional(readOnly = true)

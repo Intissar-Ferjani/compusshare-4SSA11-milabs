@@ -1,7 +1,9 @@
 package service;
 
 import model.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import repository.*;
 
 import java.util.List;
@@ -47,7 +49,7 @@ public class CatalogueService {
 
     public Listing getListingById(String id) {
         return listingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Listing introuvable : " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing introuvable : " + id));
     }
 
     public Listing updateListing(String id, Listing updated) {

@@ -24,6 +24,8 @@ public class LoanController {
  }
  @GetMapping("/me") public List<LoanResponse> mine(@RequestHeader(USER_HEADER) UUID userId,@RequestParam(required=false) LoanStatus status){return service.myLoans(userId,status).stream().map(LoanResponse::from).toList();}
  @GetMapping("/{id}") public LoanResponse get(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId){return LoanResponse.from(service.getForParticipant(id,userId));}
+ /** Prêt enrichi avec l'annonce (catalogue) et les deux comptes (user-service). */
+ @GetMapping("/{id}/details") public LoanDetailsResponse details(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId){return service.getDetails(id,userId);}
  @PatchMapping("/{id}/handover") public LoanResponse handover(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId,@Valid @RequestBody(required=false) ConditionReportDetailsRequest details){return LoanResponse.from(service.handover(id,userId,details));}
  @PatchMapping("/{id}/return") public LoanResponse returned(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId,@Valid @RequestBody(required=false) ConditionReportDetailsRequest details){return LoanResponse.from(service.markReturned(id,userId,details));}
  @GetMapping("/{id}/reports") public List<ConditionReportResponse> reports(@PathVariable UUID id,@RequestHeader(USER_HEADER) UUID userId){return service.getReports(id,userId).stream().map(ConditionReportResponse::from).toList();}
