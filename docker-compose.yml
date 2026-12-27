@@ -1,4 +1,56 @@
+name: campusshare
+
 services:
+  # ============================================================
+  # Infrastructure & Databases
+  # ============================================================
+  user-db:
+    image: postgres:16-alpine
+    container_name: user-db
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: campusshare_user_db
+      POSTGRES_USER: ${DB_USERNAME:?voir Backend/user-service/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?voir Backend/user-service/.env}
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d campusshare_user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    ports:
+      - "8180:8180"
+    environment:
+      KC_HTTP_PORT: 8180
+      KC_HOSTNAME: http://localhost:8180
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?voir Backend/user-service/.env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?voir Backend/user-service/.env}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?voir Backend/user-service/.env}
+      INTERNAL_CLIENT_SECRET: ${INTERNAL_CLIENT_SECRET:?voir Backend/user-service/.env}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:?voir Backend/user-service/.env}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?voir Backend/user-service/.env}
+    volumes:
+      - ./Backend/user-service/keycloak:/opt/keycloak/data/import:ro
+      - keycloak_data:/opt/keycloak/data
+    depends_on:
+      - mailpit
+
   exchange-mysql:
     image: mysql:8.4
     container_name: exchange-mysql
@@ -16,6 +68,61 @@ services:
       timeout: 5s
       retries: 10
 
+  # ============================================================
+  # Microservices (each built from its own Dockerfile)
+  # Note: Eureka (8761), Gateway (5000), and RabbitMQ (5672) run on host PC.
+  # ============================================================
+  user-service:
+    build: ./Backend/user-service
+    image: user-service:latest
+    container_name: user-service
+    restart: unless-stopped
+    ports:
+      - "8083:8081"
+    depends_on:
+      user-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_URL: jdbc:postgresql://user-db:5432/campusshare_user_db
+      DB_USERNAME: ${DB_USERNAME:?voir Backend/user-service/.env}
+      DB_PASSWORD: ${DB_PASSWORD:?voir Backend/user-service/.env}
+      KEYCLOAK_URL: http://keycloak:8180
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?voir Backend/user-service/.env}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+      RABBITMQ_HOST: host.docker.internal
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: localhost
+      EUREKA_INSTANCE_NON_SECURE_PORT: 8083
+
+  catalogue-service:
+    build: ./Backend/catalogue
+    image: catalogue-service:latest
+    container_name: catalogue-service
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    depends_on:
+      - keycloak
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: localhost
+      SPRING_RABBITMQ_HOST: host.docker.internal
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      KEYCLOAK_URL: http://keycloak:8180
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+
   exchange-service:
     build: ./Backend/exchange-service
     image: exchange-service:latest
@@ -26,16 +133,14 @@ services:
     depends_on:
       exchange-mysql:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    env_file:
-      - ./Backend/user-service/.env
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://exchange-mysql:3306/exchange_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
-      # Currently Eureka & RabbitMQ run on the host PC; when containerized later,
-      # switch these to the Docker service names (e.g. eureka, rabbitmq) and prefer-ip-address=true.
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka/
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
       EUREKA_INSTANCE_HOSTNAME: localhost
@@ -43,15 +148,12 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
-      # Keycloak runs on host port 8180; keep issuer as localhost to match issued JWTs,
-      # while fetching JWKs and internal client tokens via host.docker.internal.
-      KEYCLOAK_URL: http://host.docker.internal:8180
+      KEYCLOAK_URL: http://keycloak:8180
+      INTERNAL_CLIENT_SECRET: ${INTERNAL_CLIENT_SECRET:?voir Backend/user-service/.env}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://host.docker.internal:8180/realms/campusshare/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://host.docker.internal:8180/realms/campusshare/protocol/openid-connect/token
-      # USER-SERVICE registers in Eureka as localhost:8083 (for host Gateway),
-      # so override the Feign URL inside Docker to reach it via host.docker.internal.
-      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://host.docker.internal:8083"}}}}}}}'
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/token
+      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://user-service:8081"},"CATALOGUE":{"url":"http://catalogue-service:8086"}}}}}}}'
 
   notification-service:
     build: ./Backend/notification-service
@@ -62,6 +164,8 @@ services:
       - "8089:8089"
     volumes:
       - ./data:/app/data
+    depends_on:
+      - keycloak
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
@@ -73,7 +177,16 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
-      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://host.docker.internal:8083"}}}}}}}'
+      KEYCLOAK_URL: http://keycloak:8180
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+      SPRING_APPLICATION_JSON: '{"spring":{"cloud":{"openfeign":{"client":{"config":{"user-service":{"url":"http://user-service:8081"}}}}}}}'
 
 volumes:
+  user_db_data:
+    external: true
+    name: campusshare-user_user-db-data
+  keycloak_data:
+    external: true
+    name: campusshare-user_keycloak-data
   exchange_mysql_data:
