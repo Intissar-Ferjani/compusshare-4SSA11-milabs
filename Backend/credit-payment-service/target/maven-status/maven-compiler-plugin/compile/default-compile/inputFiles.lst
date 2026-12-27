@@ -4,6 +4,7 @@ C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-ser
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\controller\WalletController.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\CreditPaymentServiceApplication.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\dto\CreditTransactionResponse.java
+C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\dto\ExchangeDto.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\dto\HoldCreateRequest.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\dto\HoldResponse.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\dto\PaymentCreateRequest.java
@@ -28,6 +29,7 @@ C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-ser
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\exception\PaymentRequiredException.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\exception\ResourceNotFoundException.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\exception\ServiceUnavailableException.java
+C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\feignClient\ExchangeClient.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\mapper\PaymentMapper.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\mapper\SubscriptionMapper.java
 C:\Users\Abbes Fedi\Downloads\micro paiment\repo-push\Backend\credit-payment-service\src\main\java\tn\esprit\creditpaymentservice\mapper\WalletMapper.java

@@ -97,10 +97,13 @@ public class GatewayApplication {
                         .uri("lb://catalogue"))
 
                 //--------------- payment
-                // Exchange API
-                .route("credit-api", r -> r.path("/api/payments/**")
+                // Credit & Payment API
+                .route("credit-api", r -> r.path(
+                                "/api/wallets/**",
+                                "/api/subscriptions/**",
+                                "/api/payments/**")
                         .uri("lb://credit-payment"))
-                // Exchange docs (used by Swagger)
+                // Credit & Payment docs (used by Swagger)
                 .route("credit-docs", r -> r.path("/credit-payment/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://credit-payment"))
