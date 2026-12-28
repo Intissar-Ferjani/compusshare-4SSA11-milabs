@@ -1,0 +1,14 @@
+src/
+.git/
+.idea/
+*.md
+requests.http
+docker-compose.yml
+.env
+target/*.original
+target/classes/
+target/test-classes/
+target/generated-sources/
+target/generated-test-sources/
+target/maven-status/
+target/surefire-reports/

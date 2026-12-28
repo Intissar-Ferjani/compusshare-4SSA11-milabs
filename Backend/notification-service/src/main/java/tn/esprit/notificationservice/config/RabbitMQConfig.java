@@ -40,6 +40,12 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(PAYMENT_EVENTS_QUEUE).build();
     }
 
+    public static final String PAYMENT_QUEUE = "paymentQueue";
+    @Bean
+    public Queue paymentQueue() {
+        return new Queue(PAYMENT_QUEUE, true);
+    }
+
     @Bean
     public Queue notificationModerationEventsQueue() {
         return QueueBuilder.durable(MODERATION_QUEUE).build();

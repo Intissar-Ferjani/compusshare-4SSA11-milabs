@@ -111,6 +111,15 @@ services:
       timeout: 5s
       retries: 10
 
+  credit-payment-db:
+    image: mongo:7
+    container_name: credit-payment-db
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - credit_payment_mongo_data:/data/db
+
   # ============================================================
   # Microservices (each built from its own Dockerfile)
   # ============================================================
@@ -307,24 +316,30 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
 
-  # Payment: uncomment once the latest version is pulled and has its Dockerfile
-  # credit-payment-service:
-  #   build: ./Backend/credit-payment-service
-  #   image: ${DOCKER_USER:-campusshare}/credit-payment-service:1.0
-  #   container_name: credit-payment-service
-  #   restart: unless-stopped
-  #   ports:
-  #     - "8085:8085"
-  #   depends_on:
-  #     - eureka-server
-  #     - rabbitmq
-  #     - keycloak
-  #   environment:
-  #     EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-  #     JAVA_TOOL_OPTIONS: "-Xmx256m"
-  #     SPRING_RABBITMQ_HOST: rabbitmq
-  #     SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
-  #     SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
+  credit-payment-service:
+    build: ./Backend/credit-payment-service
+    image: ${DOCKER_USER:-campusshare}/credit-payment-service:1.0
+    container_name: credit-payment-service
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    depends_on:
+      - credit-payment-db
+      - eureka-server
+      - rabbitmq
+      - keycloak
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATA_MONGODB_URI: mongodb://credit-payment-db:27017/credit_payment_db
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-Xmx256m"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      KEYCLOAK_URL: http://keycloak:8180
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/campusshare
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/campusshare/protocol/openid-connect/certs
 
 volumes:
   user_db_data:
@@ -336,3 +351,4 @@ volumes:
   exchange_mysql_data:
   moderation_mysql_data:
   loan_mysql_data:
+  credit_payment_mongo_data:

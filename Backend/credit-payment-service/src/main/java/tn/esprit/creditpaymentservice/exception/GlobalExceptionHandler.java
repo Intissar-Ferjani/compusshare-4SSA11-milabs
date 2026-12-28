@@ -1,5 +1,8 @@
 package tn.esprit.creditpaymentservice.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -27,6 +30,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ServiceUnavailableException.class)
     public ResponseEntity<ErrorResponse> serviceUnavailable(ServiceUnavailableException ex) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<ErrorResponse> feignNotFound(FeignException.NotFound ex) {
+        return build(HttpStatus.NOT_FOUND, "Remote resource not found: " + ex.getMessage());
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<ErrorResponse> feignDecodeError(DecodeException ex) {
+        return build(HttpStatus.BAD_GATEWAY, "Invalid response from remote service: " + ex.getMessage());
+    }
+
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<ErrorResponse> feignUnavailable(FeignException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Remote service unavailable: " + ex.getMessage());
     }
 
     @ExceptionHandler(IllegalStateException.class)

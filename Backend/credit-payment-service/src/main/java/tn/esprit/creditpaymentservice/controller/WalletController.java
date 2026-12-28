@@ -6,10 +6,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.creditpaymentservice.dto.CreditTransactionResponse;
+import tn.esprit.creditpaymentservice.dto.ExchangeDto;
 import tn.esprit.creditpaymentservice.dto.HoldCreateRequest;
 import tn.esprit.creditpaymentservice.dto.HoldResponse;
 import tn.esprit.creditpaymentservice.dto.WalletResponse;
 import tn.esprit.creditpaymentservice.entity.TransactionType;
+import tn.esprit.creditpaymentservice.feignClient.ExchangeClient;
 import tn.esprit.creditpaymentservice.service.WalletService;
 
 import java.util.List;
@@ -27,6 +29,7 @@ public class WalletController {
     private static final String USER_HEADER = "X-User-Id";
 
     private final WalletService walletService;
+    private final ExchangeClient exchangeClient;
 
     @GetMapping("/me")
     public WalletResponse getMyWallet(@RequestHeader(USER_HEADER) UUID userId) {
@@ -43,5 +46,12 @@ public class WalletController {
             @RequestHeader(USER_HEADER) UUID userId,
             @RequestParam(required = false) TransactionType type) {
         return walletService.getMyTransactions(userId, type);
+    }
+
+    /** Synchronous OpenFeign call to exchange-service (via Eureka name "exchange"). */
+    @GetMapping("/exchanges/{exchangeId}")
+    public ExchangeDto getExchange(@PathVariable UUID exchangeId,
+                                   @RequestHeader(USER_HEADER) UUID userId) {
+        return exchangeClient.findById(exchangeId, userId);
     }
 }
