@@ -111,6 +111,15 @@ services:
       timeout: 5s
       retries: 10
 
+  catalogue-db:
+    image: mongo:7
+    container_name: catalogue-db
+    restart: unless-stopped
+    ports:
+      - "27019:27017"
+    volumes:
+      - catalogue_mongo_data:/data/db
+
   credit-payment-db:
     image: mongo:7
     container_name: credit-payment-db
@@ -185,10 +194,12 @@ services:
     ports:
       - "8086:8086"
     depends_on:
+      - catalogue-db
       - eureka-server
       - rabbitmq
       - keycloak
     environment:
+      SPRING_DATA_MONGODB_URI: mongodb://catalogue-db:27017/campusshare_catalogue
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       JAVA_TOOL_OPTIONS: "-Xmx256m"
       SPRING_RABBITMQ_HOST: rabbitmq
@@ -351,4 +362,5 @@ volumes:
   exchange_mysql_data:
   moderation_mysql_data:
   loan_mysql_data:
+  catalogue_mongo_data:
   credit_payment_mongo_data:
