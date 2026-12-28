@@ -28,6 +28,9 @@ public class RabbitMQConfig {
     @Bean
     public Queue exchangeQueue() {
         return new Queue(LOAN_QUEUE, true);
+    }
+
+    @Bean
     public Queue notificationLoanEventsQueue() {
         return QueueBuilder.durable(LOAN_EVENTS_QUEUE).build();
     }
@@ -36,7 +39,6 @@ public class RabbitMQConfig {
     public Queue notificationPaymentEventsQueue() {
         return QueueBuilder.durable(PAYMENT_EVENTS_QUEUE).build();
     }
-}
 
     @Bean
     public Queue notificationModerationEventsQueue() {

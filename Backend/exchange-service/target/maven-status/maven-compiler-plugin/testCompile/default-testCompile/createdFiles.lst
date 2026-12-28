@@ -1,5 +1,5 @@
-tn\esprit\exchangeservice\security\SecurityConfigTests$TestApp.class
-tn\esprit\exchangeservice\client\ServiceCallsTests.class
-tn\esprit\exchangeservice\entity\ExchangeRequestTest.class
-tn\esprit\exchangeservice\security\SecurityConfigTests.class
-tn\esprit\exchangeservice\client\ServiceCallsTests$TestApp.class
+tn/esprit/exchangeservice/client/ServiceCallsTests$TestApp.class
+tn/esprit/exchangeservice/security/SecurityConfigTests.class
+tn/esprit/exchangeservice/client/ServiceCallsTests.class
+tn/esprit/exchangeservice/security/SecurityConfigTests$TestApp.class
+tn/esprit/exchangeservice/entity/ExchangeRequestTest.class

@@ -11,7 +11,7 @@ Prérequis : Java 17 et Docker.
 > **RabbitMQ** (port 5672) transmet les événements entre services. Sans lui, `user-service` fonctionne, mais les événements sont perdus.
 
 1. Copier `.env.example` en `.env`, puis remplacer chaque `changez-moi`. À faire **avant** le premier démarrage : Keycloak lit ces valeurs une seule fois.
-2. Lancer PostgreSQL, Keycloak et la boîte mail de test : `docker compose up -d`
+2. Depuis la racine du projet, lancer PostgreSQL, Keycloak et la boîte mail de test : `docker compose --env-file Backend/user-service/.env up -d user-db keycloak`
 3. Lancer Eureka, puis `UserServiceApplication` (IntelliJ, ou `./mvnw spring-boot:run`), puis la gateway.
 
 | Adresse | Contenu |
@@ -26,11 +26,11 @@ Le premier compte ADMIN de CampusShare est celui de `APP_ADMIN_EMAIL` / `APP_ADM
 
 ```
 ./mvnw clean install
-docker build -t user-service .
-docker compose --profile app up -d
+cd ../..
+docker compose --env-file Backend/user-service/.env up -d --build user-service
 ```
 
-Le conteneur `userContainer` répond sur http://localhost:8083/swagger-ui.html (port 8083 du PC vers 8081 du conteneur). Les variables viennent du `.env`. Eureka et RabbitMQ restent lancés sur le PC.
+Il n'y a qu'un seul `docker-compose.yml`, à la racine du projet (voir le [README](../../README.md)). Le conteneur `user-service` répond sur http://localhost:8083/swagger-ui.html (port 8083 du PC vers 8081 du conteneur). Les variables viennent du `.env`. Eureka et RabbitMQ sont lancés aussi, en conteneurs.
 
 ## Événements RabbitMQ
 
@@ -53,6 +53,6 @@ Message attendu pour `UserSuspended` : `eventType`, `userId` (UUID), `reason`, `
 
 `./mvnw test` (ni Docker, ni PostgreSQL, ni Keycloak nécessaires).
 
-Keycloak n'importe le realm qu'à son premier démarrage. Si vous l'aviez déjà lancé avec ce `docker-compose.yml`, il faut repartir de zéro pour obtenir le client `campusshare-internal`.
+Keycloak n'importe le realm qu'à son premier démarrage. Si vous l'aviez déjà lancé avant l'ajout de ce client, il faut repartir de zéro pour obtenir le client `campusshare-internal`.
 
-Pour repartir de zéro (**efface tous les comptes**) : `docker compose down -v`, puis `docker compose up -d`.
+Pour repartir de zéro (**efface tous les comptes**) : arrêter les conteneurs (`docker compose --env-file Backend/user-service/.env down`), puis `docker volume rm campusshare-user_user-db-data campusshare-user_keycloak-data`, recréer ces deux volumes avec `docker volume create`, et relancer.

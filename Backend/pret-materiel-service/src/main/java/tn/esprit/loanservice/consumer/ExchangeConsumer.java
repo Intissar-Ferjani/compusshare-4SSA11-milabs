@@ -17,6 +17,8 @@ public class ExchangeConsumer {
         if ("LOAN".equals(event.type())) {
             // loanService.createFromExchange(event);
         }
+    }
+
     @RabbitListener(queues = RabbitMQConfig.EXCHANGE_QUEUE)
     public void recevoirNotification(String message) {
         System.out.println("===========================");

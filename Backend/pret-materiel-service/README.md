@@ -32,21 +32,21 @@ Erreurs distantes : service arrêté ou absent d'Eureka → 503, réponse illisi
 Le solde est seulement vérifié : aucun crédit n'est bloqué ni débité par ce service.
 
 ## Docker
-Le conteneur du prêt et sa base MySQL tournent dans Docker ; les autres services restent sur la machine.
+Tout est lancé par le `docker-compose.yml` unique, à la racine du projet (voir le [README](../../README.md)).
 
 ```
 mvn clean install
-docker compose up -d --build
-docker logs -f pret-materiel-container
-docker compose down
+cd ../..
+docker compose --env-file Backend/user-service/.env up -d --build pret-materiel-service
+docker logs -f pret-materiel-service
 ```
 
 Publier l'image sur Docker Hub (remplacer `<username>`) :
 
 ```
 docker login
-docker tag pret-materiel-service <username>/pret-materiel-service:v1.0
-docker push <username>/pret-materiel-service:v1.0
+docker tag campusshare/pret-materiel-service:1.0 <username>/pret-materiel-service:1.0
+docker push <username>/pret-materiel-service:1.0
 ```
 
 ## Identification utilisateur

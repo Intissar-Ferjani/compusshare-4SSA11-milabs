@@ -41,11 +41,5 @@ public class ExchangeProducer {
         } else {
             send.run();
         }
-    public ExchangeProducer(RabbitTemplate rabbitTemplate) {
-        this.rabbitTemplate = rabbitTemplate;
-    }
-    public void envoyerNotification(String message) {
-        rabbitTemplate.convertAndSend("exchangeQueue", message);
-        System.out.println("Notification envoyée à RabbitMQ : " + message);
     }
 }
